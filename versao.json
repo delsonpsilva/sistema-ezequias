@@ -1,6 +1,6 @@
 {
-  "versao": "1.6.0",
-  "ref": "cc16f94078080c9f463c3a40592be6d93ec0a216",
+  "versao": "1.6.1",
+  "ref": "9073ef0715c851cab6c679d162523e84fe5f57b9",
   "data": "2026-12-17",
-  "notas": "Avisos pelo WhatsApp como modulo: servico contratado ou API da propria igreja"
+  "notas": "Conserta o WhatsApp dar tela de erro e o atualizador deixar de criar arquivo novo"
 }
