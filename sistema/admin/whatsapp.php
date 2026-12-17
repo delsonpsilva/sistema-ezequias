@@ -21,9 +21,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   if (!hash_equals($TK, (string)(isset($_POST['tk']) ? $_POST['tk'] : ''))) { $aviso('Sessão expirada. Tente de novo.', 'danger'); header('Location: whatsapp?aba=' . $aba); exit; }
   $ac = (string)(isset($_POST['acao']) ? $_POST['acao'] : '');
   if ($ac === 'liberar_servico') {
-    require_once __DIR__ . '/../_ezequias/licenca.php';
-    list($okL, $recadoL) = ez_lic_buscar((string)(isset($_POST['serial']) ? $_POST['serial'] : ''));
-    $aviso($recadoL, $okL ? 'success' : 'danger');
+    $arqLic = __DIR__ . '/../_ezequias/licenca.php';
+    if (is_file($arqLic)) require_once $arqLic;
+    if (!function_exists('ez_lic_buscar')) {
+      $aviso('Este sistema ainda não tem a parte que confere licenças (_ezequias/licenca.php). Atualize o sistema e tente de novo.', 'danger');
+    } else {
+      list($okL, $recadoL) = ez_lic_buscar((string)(isset($_POST['serial']) ? $_POST['serial'] : ''));
+      $aviso($recadoL, $okL ? 'success' : 'danger');
+    }
     $aba = 'servico';
   }
   elseif ($ac === 'api_propria') {
@@ -31,7 +36,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $k = trim((string)(isset($_POST['api_chave']) ? $_POST['api_chave'] : ''));
     $i = trim((string)(isset($_POST['api_instancia']) ? $_POST['api_instancia'] : ''));
     if ($i === '') $i = 'igreja';
-    require_once __DIR__ . '/../_ezequias/nucleo.php';
+    $arqNuc = __DIR__ . '/../_ezequias/nucleo.php';
+    if (is_file($arqNuc)) require_once $arqNuc;
+    if (!function_exists('ez_esquecer_cache')) { function ez_esquecer_cache($a) { if (function_exists('opcache_invalidate')) @opcache_invalidate($a, true); @clearstatcache(true, $a); } }
     $arq = __DIR__ . '/../_zap_chave.php';
     if ($u === '' && $k === '') {
       @file_put_contents($arq, "<?php\n// Chave da API de WhatsApp desta igreja.\n// Preencha pela tela Avisos pelo WhatsApp > Servico, nao aqui.\nreturn array('url' => '', 'chave' => '', 'instancia' => '" . addslashes($i) . "');\n");

@@ -23,7 +23,7 @@ function zap_cfg() {
     if (is_file($lic)) {
         require_once $lic;
         if (function_exists('ez_lic_renovar_sozinho')) @ez_lic_renovar_sozinho('whatsapp');
-        $e = ez_lic_estado('whatsapp');
+        $e = function_exists('ez_lic_estado') ? ez_lic_estado('whatsapp') : array();
         if (!empty($e['liberada']) && !empty($e['zap_url']) && !empty($e['zap_chave'])) {
             return $c = array(
                 'url' => $e['zap_url'], 'chave' => $e['zap_chave'],

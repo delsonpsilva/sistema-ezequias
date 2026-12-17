@@ -18,28 +18,39 @@ if (!defined('EZ_LIC_CARENCIA')) define('EZ_LIC_CARENCIA', 7);   // dias de tole
 if (!defined('EZ_LIC_AVISO'))    define('EZ_LIC_AVISO', 30);     // dias antes do vencimento em que o sistema avisa
 
 /** Os modulos que podem ser licenciados, e a sigla com que o serial comeca. */
+if (!function_exists('ez_lic_modulos')) {
 function ez_lic_modulos() {
     return array('escola' => 'ESC', 'whatsapp' => 'ZAP');
 }
+}
+if (!function_exists('ez_lic_modulo_do_serial')) {
 function ez_lic_modulo_do_serial($serial) {
     $s = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string)$serial));
     foreach (ez_lic_modulos() as $mod => $sigla) if (strpos($s, $sigla) === 0) return $mod;
     return 'escola';
 }
+}
+if (!function_exists('ez_lic_arquivo')) {
 function ez_lic_arquivo($modulo = 'escola') {
     return EZ_RAIZ . '/_ezequias/licenca-' . preg_replace('/[^a-z]/', '', (string)$modulo) . '.txt';
 }
+}
+if (!function_exists('ez_lic_marca')) {
 function ez_lic_marca($modulo = 'escola') {
     return EZ_RAIZ . '/_ezequias/licenca-' . preg_replace('/[^a-z]/', '', (string)$modulo) . '-conferida.txt';
 }
+}
+if (!function_exists('ez_lic_recado_arq')) {
 function ez_lic_recado_arq($modulo = 'escola') {
     return EZ_RAIZ . '/_ezequias/licenca-' . preg_replace('/[^a-z]/', '', (string)$modulo) . '-recado.txt';
+}
 }
 
 /* ------------------------------------------------------------------ */
 /* Onde este sistema esta rodando                                      */
 /* ------------------------------------------------------------------ */
 
+if (!function_exists('ez_lic_host')) {
 function ez_lic_host() {
     $h = '';
     if (!empty($_SERVER['HTTP_HOST'])) $h = (string)$_SERVER['HTTP_HOST'];
@@ -52,6 +63,7 @@ function ez_lic_host() {
     $h = preg_replace('/^www\./', '', $h);
     return preg_replace('/[^a-z0-9.\-]/', '', $h);
 }
+}
 
 /* ------------------------------------------------------------------ */
 /* Conferencia                                                         */
@@ -62,6 +74,7 @@ function ez_lic_host() {
  * Devolve: situacao (sem_licenca | invalida | outro_endereco | vencida | carencia | vence_logo | em_dia),
  *          mais igreja, vence_em, dias e uma frase pronta para a tela.
  */
+if (!function_exists('ez_lic_estado')) {
 function ez_lic_estado($modulo = 'escola', $forcar = false) {
     static $cache = array();
     if (isset($cache[$modulo]) && !$forcar) return $cache[$modulo];
@@ -139,10 +152,13 @@ function ez_lic_estado($modulo = 'escola', $forcar = false) {
                           'vence_em' => $vence, 'dias' => $dias,
                           'recado' => 'Licença em dia até ' . date('d/m/Y', strtotime($vence)) . '.') + $extra;
 }
+}
 
+if (!function_exists('ez_lic_liberada')) {
 function ez_lic_liberada($modulo = 'escola') {
     $e = ez_lic_estado($modulo);
     return !empty($e['liberada']);
+}
 }
 
 /* ------------------------------------------------------------------ */
@@ -154,6 +170,7 @@ function ez_lic_liberada($modulo = 'escola') {
  * primeira vez quanto para renovar.
  * @return array(bool $ok, string $recado)
  */
+if (!function_exists('ez_lic_buscar')) {
 function ez_lic_buscar($serial) {
     $serial = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string)$serial));
     if (strlen($serial) < 12) return array(false, 'Esse serial está incompleto. Ele tem 12 letras e números, como ESC-AB12-CD34-EF56.');
@@ -217,15 +234,20 @@ function ez_lic_buscar($serial) {
     return array(true, $nome . ' liberado para ' . ($d['igreja'] ?: 'esta igreja')
                      . ($d['vence_em'] ? ', até ' . date('d/m/Y', strtotime($d['vence_em'])) : '') . '.', '', $modulo);
 }
+}
 
 /** Versao instalada sem depender do atualizador estar carregado. */
+if (!function_exists('ez_lic_versao')) {
 function ez_lic_versao() {
     $f = EZ_RAIZ . '/_ezequias/versao.txt';
     return is_file($f) ? trim((string)file_get_contents($f)) : EZ_VERSAO;
 }
+}
+if (!function_exists('ez_versao_instalada_ou')) {
 function ez_versao_instalada_ou($padrao) {
     $v = ez_lic_versao();
     return $v !== '' ? $v : $padrao;
+}
 }
 
 /**
@@ -239,6 +261,7 @@ function ez_versao_instalada_ou($padrao) {
  * Falta de internet nunca fecha a Escola: so fecha quando a central responde
  * dizendo, com todas as letras, que a licenca foi cancelada ou venceu.
  */
+if (!function_exists('ez_lic_renovar_sozinho')) {
 function ez_lic_renovar_sozinho($modulo = 'escola') {
     $e = ez_lic_estado($modulo);
     if (in_array($e['situacao'], array('sem_licenca', 'invalida', 'outro_endereco'), true)) return false;
@@ -265,4 +288,5 @@ function ez_lic_renovar_sozinho($modulo = 'escola') {
     }
     if ($ok) @unlink(ez_lic_recado_arq($modulo));
     return $ok;
+}
 }

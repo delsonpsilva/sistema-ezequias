@@ -39,6 +39,24 @@ function ez_protegido($rel) {
     return false;
 }
 
+/**
+ * Arquivos que ja fizeram parte do sistema e sairam. Uma copia velha deixada
+ * para tras pode declarar as mesmas funcoes de um arquivo novo e derrubar a
+ * tela, entao a atualizacao os tira do caminho.
+ */
+function ez_aposentados() {
+    return array('_ezequias/licenca-escola.php');
+}
+
+function ez_limpar_aposentados() {
+    $n = 0;
+    foreach (ez_aposentados() as $rel) {
+        $f = EZ_RAIZ . '/' . $rel;
+        if (is_file($f)) { @rename($f, $f . '.aposentado'); $n++; }
+    }
+    return $n;
+}
+
 function ez_versao_instalada() {
     $f = EZ_RAIZ . '/_ezequias/versao.txt';
     if (is_file($f)) return trim(file_get_contents($f));
@@ -132,8 +150,10 @@ function ez_atualizar($forcar = false) {
     foreach ($it as $f) {
         if (!$f->isFile()) continue;
         $r = str_replace('\\', '/', substr($f->getPathname(), strlen($fonte) + 1));
-        if (ez_protegido($r)) continue;
         $destino = EZ_RAIZ . '/' . $r;
+        // Proteger quer dizer "nao passe por cima do que a igreja tem". Se o arquivo
+        // ainda nao existe aqui, nao ha nada da igreja para preservar: ele entra.
+        if (ez_protegido($r) && is_file($destino)) continue;
         $ext = strtolower(pathinfo($r, PATHINFO_EXTENSION));
         if (in_array($ext, $textos, true) && !ez_nao_personalizar($r)) {
             $c = @file_get_contents($f->getPathname());
@@ -148,7 +168,9 @@ function ez_atualizar($forcar = false) {
         // nada a trocar nos arquivos, mas a versao e as mudancas de banco seguem
         $mig = ez_rodar_migracoes("$tmp/novo/migracoes");
         if ($mig) $diz($mig);
-        @file_put_contents(EZ_RAIZ . '/_ezequias/versao.txt', $nov['versao']);
+        $apo = ez_limpar_aposentados();
+    if ($apo) $relato[] = "Arquivos antigos tirados do caminho: $apo.";
+    @file_put_contents(EZ_RAIZ . '/_ezequias/versao.txt', $nov['versao']);
         $diz('Os arquivos já estavam iguais; sistema registrado na versão ' . $nov['versao'] . '.');
         exec('rm -rf ' . escapeshellarg($tmp));
         return array(true, $rel);
@@ -219,6 +241,8 @@ function ez_atualizar($forcar = false) {
     $mig = ez_rodar_migracoes("$tmp/novo/migracoes");
     if ($mig) $diz($mig);
 
+    $apo = ez_limpar_aposentados();
+    if ($apo) $relato[] = "Arquivos antigos tirados do caminho: $apo.";
     @file_put_contents(EZ_RAIZ . '/_ezequias/versao.txt', $nov['versao']);
     $diz('Pronto: sistema na versão ' . $nov['versao'] . '.');
     if (!empty($nov['notas'])) $diz('Novidades: ' . $nov['notas']);
