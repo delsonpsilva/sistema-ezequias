@@ -1,0 +1,15 @@
+# Central de Licencas do Sistema Ezequias
+Options -Indexes
+ServerSignature Off
+
+# a pasta de dados guarda a chave que assina as licencas: ninguem abre pelo navegador
+<FilesMatch "^(_nucleo)\.php$">
+    Require all denied
+</FilesMatch>
+
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+    Header set X-Frame-Options "SAMEORIGIN"
+    Header set Referrer-Policy "strict-origin-when-cross-origin"
+    Header set X-Robots-Tag "noindex, nofollow"
+</IfModule>

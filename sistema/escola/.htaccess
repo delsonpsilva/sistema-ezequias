@@ -1,0 +1,24 @@
+# Escola Dominical - modulo do Sistema Ezequias
+Options -Indexes
+ServerSignature Off
+
+# pecas internas do modulo: ninguem abre pelo navegador
+<FilesMatch "^(_ativo|_modulo|db|_ponte_auditoria_chave|_zap_ebd_chave)\.php$">
+    Require all denied
+</FilesMatch>
+
+<FilesMatch "(^\.env|composer\.(json|lock)|package(-lock)?\.json|.*\.sql|.*\.bak|.*\.zip|error_log)$">
+    Require all denied
+</FilesMatch>
+
+<FilesMatch "^(executar_reparo|limpar_duplicados|diagnostico_sistema)\.php$">
+    Require all denied
+</FilesMatch>
+
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+    Header set X-Frame-Options "SAMEORIGIN"
+    Header set Referrer-Policy "strict-origin-when-cross-origin"
+    Header set Permissions-Policy "camera=(self), microphone=(), geolocation=()"
+</IfModule>
+

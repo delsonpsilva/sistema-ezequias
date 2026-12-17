@@ -1,0 +1,67 @@
+verificaLogin.php          36  $senha = hash('SHA512', $_REQUEST["senha"].SECURITY_HASH);
+verificaLogin.php          41  $qrLogin = $conn->getDados("WHERE usu_email = '$user' AND usu_senha ='$senha' LIMIT 1");
+verificaLogin.php          51  $hash = $dadosUsuario['usu_hash'];
+verificaLogin.php          54  if(password_verify($senha, $hash)){
+verificaLogin.php          94  }else{ // tema: senha errada
+verificaLogin.php          95  $msg = base64_encode("Usuário ou senha incorretos!");
+verificaLogin.php         100  $msg = base64_encode("Usuário ou senha incorretos!");
+admin/usuarios.php         50  $senha = (string)($_POST['senha'] ?? '');
+admin/usuarios.php         60  if (strlen($senha) < 6) { dep_aviso('A senha precisa ter pelo menos 6 caracteres.', 'erro'); usu_volta('novo'); }
+admin/usuarios.php         61  list($s, $h) = dep_hash_senha($senha);
+admin/usuarios.php         62  $ok = dep_exec("INSERT INTO tb_usuario (usu_nome, usu_email, usu_senha, usu_hash, usu_congregacao, usu_status, usu_last_login, usu_nivel, usu_foto) VALUES (?,?,?,?,?,1,NOW(),?,'')",
+admin/usuarios.php         74  } elseif ($acao === 'senha') {
+admin/usuarios.php         75  if (!usu_get($idU) || strlen($senha) < 6) { dep_aviso('A senha precisa ter pelo menos 6 caracteres.', 'erro'); usu_volta('u' . $idU); }
+admin/usuarios.php         76  list($s, $h) = dep_hash_senha($senha);
+admin/usuarios.php         77  dep_exec("UPDATE tb_usuario SET usu_senha = ?, usu_hash = ? WHERE idUsuario = ?", array($s, $h, $idU));
+admin/usuarios.php         78  dep_aviso('Senha redefinida.'); usu_volta('u' . $idU);
+admin/usuarios.php        118  <?php if ($novo) { ?><div class="col-md-4 form-group"><label>Senha (mínimo 6 caracteres)</label><input name="senha" type="password" class="form-control" required minlength="6" autocomplete="new-password"></div><?php } ?>
+admin/usuarios.php        141  <p>Todos os logins num lugar só: administração, tesouraria, secretaria, missões e líderes de departamento. Crie, edite, troque a senha, bloqueie ou exclua.</p>
+admin/usuarios.php        185  <form method="post" onsubmit="var s=prompt('Nova senha para <?= tema_h(addslashes($u['usu_nome'])) ?> (mínimo 6 caracteres):');if(!s)return false;this.senha.value=s;"><?= dep_token_campo() ?><input type="hidden" name="acao" value="senha"><input type="hidden" name="idUsuario" value="<?= $id ?>"><input type="hidden" name="senha"><button class="btn btn-default btn-xs" title="Redefinir senha"><i class="fa fa-key"></i></button></form>
+admin/usuarios.php        211  if (location.hash && location.hash.indexOf('#u') === 0) { var e = document.getElementById('ed' + location.hash.substr(2)); if (e) e.className += ' in'; }
+admin/usuarios.php        212  if (location.hash === '#novo') { var n = document.getElementById('novo'); if (n) n.className += ' in'; }
+redefinir-senha.php         6  $keyHash = preg_replace("/[^a-zA-Z0-9]/", "", (string)@$_GET["key"]);
+redefinir-senha.php        14  $buscaRecupera->setTable("***");
+redefinir-senha.php        16  $qrRecupera = $buscaRecupera->getDados("WHERE red_hash = '$keyHash'");
+redefinir-senha.php        31  <title>Recuperação de Senha - @@IGREJA_NOME_CURTO@@</title>
+redefinir-senha.php        52  <h4>Recuperação de Senha</h4>
+redefinir-senha.php        61  <h3><b>Redefinir senha</b></h3><br>
+redefinir-senha.php        63  <form action="RedefinirSenha" method="post">
+redefinir-senha.php        64  <input type="hidden" value="<?=$keyHash?>" name="hashAtual">
+redefinir-senha.php        66  <input type="password" name="senha" id="senha" class="form-control" placeholder="Nova Senha">
+redefinir-senha.php        71  <input type="password" name="confSenha" id="confSenha" class="form-control" placeholder="Confirmar Nova Senha">
+redefinir-senha.php        74  <script src="***"></script>
+redefinir-senha.php        89  <a class="btn btn-primary" href="esqueci-senha">Pedir novo link de recuperação</a>
+redefinir-senha.php        98  <a class="btn btn-primary" href="esqueci-senha">Solicitar recuperação de senha</a>
+RedefinirSenha.php          5  $novaSenha = addslashes(@$_REQUEST['senha']);
+RedefinirSenha.php          6  $confSenha = addslashes(@$_REQUEST['confSenha']);
+RedefinirSenha.php          7  $hash = addslashes(@$_REQUEST['hashAtual']);
+RedefinirSenha.php         10  $conn->setTable("***");
+RedefinirSenha.php         12  $qrHash = $conn->getDados("WHERE red_hash = '$hash'");
+RedefinirSenha.php         13  $contHash = mysql_num_rows($qrHash);
+RedefinirSenha.php         15  if($contHash){
+RedefinirSenha.php         16  $dadosHash = mysql_fetch_assoc($qrHash);
+RedefinirSenha.php         17  $idUsuario = $dadosHash['red_idUsuario'];
+RedefinirSenha.php         19  if($novaSenha != $confSenha){
+RedefinirSenha.php         20  $msg = base64_encode("As senhas digitadas não são iguais. Por favor, digite novamente sua nova senha.");
+RedefinirSenha.php         21  header("location: redefinir-senha?key=$hash&msg=$msg&type=2");
+RedefinirSenha.php         22  }elseif(empty($novaSenha)||empty($confSenha)){
+RedefinirSenha.php         23  $msg = base64_encode("Senha inválida!");
+RedefinirSenha.php         24  header("location: redefinir-senha?key=$hash&msg=$msg&type=2");
+RedefinirSenha.php         27  $senha = hash("SHA512", $novaSenha.SECURITY_HASH);
+RedefinirSenha.php         28  $hashNovaSenha = password_hash($senha, PASSWORD_BCRYPT, ['cost'=>8]);
+RedefinirSenha.php         31  $conn->setFields("usu_senha = '$senha', usu_hash = '$hashNovaSenha'");
+RedefinirSenha.php         36  $msg = base64_encode("Senha alterada com sucesso!");
+admin/perfil.php           19  $senhaAtual = $usuario['usu_senha'];
+admin/perfil.php          141  <form class="form-horizontal" action="***" method="post" name="form" onsubmit="return validaForm();">
+admin/perfil.php          143  <legend>Senha</legend>
+admin/perfil.php          148  <label class="col-md-2 control-label" for="senhaAtual">Senha Atual</label>
+admin/perfil.php          149  <div class="col-md-4" id="labelSenhaAtual">
+admin/perfil.php          153  <input type="button" id="editarSenha" class="btn btn-primary pull-right" value="Editar">
+admin/perfil.php          155  <div class="col-md-8" id="senhaAtual">
+admin/perfil.php          156  <input id="senhaA" name="senhaAtual" required type="password" placeholder="Digite a senha atual" class="form-control input-md">
+admin/perfil.php          161  <label class="col-md-2 control-label" for="senha1" id="labelSenha1">Nova Senha</label>
+admin/perfil.php          163  <input id="senha1" name="senha1" required type="password" placeholder="Digite a nova senha" class="form-control input-md">
+admin/perfil.php          168  <label class="col-md-2 control-label no-q" for="senha2" id="labelSenha2">Confirmar Senha</label>
+admin/perfil.php          170  <input id="senha2" name="senha2" required type="password" placeholder="Confirme a nova senha" class="form-control input-md">
+admin/perfil.php          175  <div class="col-md-8" id="***">
+admin/perfil.php          178  <div class="col-md-2" id="***">

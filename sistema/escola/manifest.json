@@ -1,0 +1,25 @@
+{
+    "name": "Escola Dominical · @@SIGLA@@",
+    "short_name": "Escola",
+    "description": "Escola Bíblica Dominical · @@IGREJA_NOME_CURTO@@",
+    "start_url": "index.php",
+    "display": "standalone",
+    "background_color": "#1e455e",
+    "theme_color": "#1e455e",
+    "icons": [
+        {
+            "src": "assets/icone-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "any"
+        },
+        {
+            "src": "assets/icone-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any"
+        }
+    ],
+    "lang": "pt-BR",
+    "scope": "./"
+}

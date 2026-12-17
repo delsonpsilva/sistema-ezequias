@@ -1,0 +1,1 @@
+<?php require_once __DIR__ . '/../_guarda.php'; require_once __DIR__ . '/../_ebd/guarda.php'; require __DIR__ . '/../_contrib/relatorio.php';

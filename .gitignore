@@ -1,0 +1,15 @@
+conf.php
+_ezequias/igreja.php
+_ezequias/licenca.php
+instalado.php
+*.zip
+pacote/
+
+# Escola Dominical: o que e de cada igreja, nunca do produto
+escola/_ativo.php
+escola/_ponte_auditoria_chave.php
+escola/_zap_ebd_chave.php
+escola/backups/*.sql
+
+# Central de licencas: a chave que assina e a lista de igrejas nascem no servidor
+central-licencas/dados/

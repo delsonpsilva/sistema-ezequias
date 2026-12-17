@@ -1,0 +1,1 @@
+<?php require_once __DIR__ . '/../_guarda.php'; $LC_AREA = 'admin'; require __DIR__ . '/../_lc/painel.php';

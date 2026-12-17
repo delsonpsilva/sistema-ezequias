@@ -1,0 +1,20 @@
+{
+    "igreja_nome": "",
+    "igreja_completo": "",
+    "endereco": "",
+    "cidade": "",
+    "presidente_nome": "",
+    "presidente_cargo": "",
+    "presidente_assin": "",
+    "secretario_nome": "",
+    "secretario_cargo": "",
+    "secretario_assin": "",
+    "modelo_apresentacao": "dourado",
+    "modelo_batismo": "dourado",
+    "vers_apresentacao": "",
+    "vers_batismo": "",
+    "qr_ativo": 1,
+    "registro_ativo": 1,
+    "livro": 1,
+    "url_validacao": ""
+}

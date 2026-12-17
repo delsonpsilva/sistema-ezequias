@@ -1,0 +1,126 @@
+.max{
+  width: 99%;
+}
+
+.table > tbody > tr > td {
+ vertical-align: middle;
+}
+
+.full{
+  width: 100%;
+}
+
+.cent{
+	position: relative;
+	margin-left: auto;
+  margin-right: auto;
+  text-align: center;
+}
+
+.font-ssp{
+  font-family: 'Source Sans Pro', sans-serif;
+  font-weight: bold;
+}
+
+.titulo-postagem{
+  font-size: 40px;
+  font-family: 'Source Sans Pro', sans-serif;
+  font-weight: bold;
+  margin: auto;
+  text-align: center;
+  color: rgba(127, 124, 111, 1);
+}
+
+.fonte-postagem{
+  font-family: 'Source Sans Pro', sans-serif;
+  color: rgba(127, 124, 111, 1);
+  display: inline-block;
+  margin-right: 3px;
+  font-weight: bold;
+}
+
+.btn-style-gsdk {
+  border-width: 2px;
+  font-weight: 400;
+  padding: 8px 16px;
+}
+
+.btn-gsdk {
+  border-width: 2px;
+  background-color: transparent;
+  font-weight: 400;
+  opacity: 0.8;
+  filter: alpha(opacity=80);
+  padding: 8px 16px;
+  border-color: #888888;
+  color: #888888;
+}
+
+.btn-primary-gsdk {
+  border-color: #3472F7;
+  color: #3472F7;
+}
+
+.btn-primary-gsdk:hover {
+  border-color: #3472F7;
+  color: #3472F7;
+  opacity: 0.6;
+}
+
+.btn-danger-gsdk {
+  border-color: #FF3B30;
+  color: #FF3B30;
+}
+
+.btn-danger-gsdk:hover {
+  border-color: #FF3B30;
+  color: #FF3B30;
+  opacity: 0.6;
+}
+
+.btn-warning-gsdk {
+  border-color: #FF9500;
+  color: #FF9500; 
+}
+
+.btn-warning-gsdk:hover {
+  border-color: #FF9500;
+  color: #FF9500; 
+  opacity: 0.6;
+}
+
+.btn-info-gsdk {
+  border-color: #2CA8FF;
+  color: #2CA8FF; 
+}
+
+.btn-info-gsdk:hover {
+  border-color: #2CA8FF;
+  color: #2CA8FF; 
+  opacity: 0.6;
+}
+
+.btn-success-gsdk {
+  border-color: #05AE0E;
+  color: #05AE0E; 
+}
+
+.btn-success-gsdk:hover {
+  border-color: #05AE0E;
+  color: #05AE0E; 
+  opacity: 0.6;
+}
+
+.input-group-edt {
+  position: relative;
+  display: table;
+  border-collapse: separate;
+}
+
+.input-group-edt .form-control:not(:first-child):not(:last-child), .input-group-addon:not(:first-child):not(:last-child), .input-group-btn:not(:first-child):not(:last-child) {
+  border-radius: 0;
+}
+
+.input-group-edt .form-control, .input-group-addon-edt, .input-group-btn-edt {
+  display: table-cell;
+}

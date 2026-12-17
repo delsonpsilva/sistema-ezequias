@@ -1,0 +1,39 @@
+CENTRAL DE LICENCAS DO SISTEMA EZEQUIAS
+=======================================
+
+O que e
+-------
+O lugar de onde saem os seriais que liberam o modulo Escola Dominical nas
+igrejas. Aqui voce cadastra a igreja, gera o serial, acompanha quem esta
+usando, renova e cancela.
+
+Como instalar
+-------------
+1. Suba esta pasta para o servidor, numa pasta publica do seu dominio.
+2. Abra o endereco dela no navegador.
+3. Na primeira vez, o painel pede para voce criar uma senha. Crie.
+4. Pronto. Nesse momento o servidor cria sozinho o par de chaves.
+
+Sobre as chaves
+---------------
+A pasta dados/ guarda a chave que ASSINA as licencas. Ela nao pode ser
+copiada para lugar nenhum, nem para o repositorio do sistema, nem por
+e-mail. Se ela vazar, qualquer um fabrica licenca.
+
+A chave publica aparece no fim do painel. Essa pode ser mostrada a
+qualquer um: sozinha ela so CONFERE licenca, nao fabrica.
+
+Faca copia de seguranca da pasta dados/. Perder a chave privada significa
+que as licencas ja emitidas deixam de ser reconhecidas quando as igrejas
+forem renovar.
+
+Como funciona na pratica
+------------------------
+1. A igreja compra o modulo. Voce cria a licenca aqui e entrega o serial.
+2. Dentro do sistema dela, em Escola Dominical, ela digita o serial.
+3. O sistema dela conversa uma unica vez com este servidor, recebe a
+   licenca assinada e guarda. Dali em diante confere sozinho, sem internet.
+4. Perto de vencer, o sistema dela avisa e tenta renovar sozinho. Se voce
+   ja renovou aqui, a renovacao passa sem ninguem fazer nada.
+5. Se voce cancelar aqui, a Escola fecha na proxima conferencia. Os dados
+   da igreja continuam guardados.
