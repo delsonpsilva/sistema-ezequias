@@ -11,11 +11,11 @@ if (!function_exists('ebd_modulo_ativo')) {
     /** A Escola so abre quando a igreja ligou o modulo E a licenca esta valendo. */
     function ebd_modulo_ativo() {
         if (!is_file(__DIR__ . '/_ativo.php')) return false;
-        $lic = dirname(__DIR__) . '/_ezequias/licenca-escola.php';
+        $lic = dirname(__DIR__) . '/_ezequias/licenca.php';
         if (!is_file($lic)) return true;   // sistema antigo, sem licenciamento: nao prende ninguem
         require_once $lic;
-        if (function_exists('ez_lic_renovar_sozinho')) @ez_lic_renovar_sozinho();
-        return ez_lic_liberada();
+        if (function_exists('ez_lic_renovar_sozinho')) @ez_lic_renovar_sozinho('escola');
+        return ez_lic_liberada('escola');
     }
 }
 
@@ -34,10 +34,10 @@ if (!function_exists('ebd_modulo_exigir')) {
         $texto = 'Este módulo faz parte do sistema, mas ainda não foi liberado para esta igreja. '
                . 'Quem administra o sistema libera em <b>Administração &rsaquo; Escola Dominical</b>, '
                . 'com o serial recebido.';
-        $lic = dirname(__DIR__) . '/_ezequias/licenca-escola.php';
+        $lic = dirname(__DIR__) . '/_ezequias/licenca.php';
         if (is_file($lic)) {
             require_once $lic;
-            $e = ez_lic_estado();
+            $e = ez_lic_estado('escola');
             $recadoCentral = trim((string)@file_get_contents(dirname(__DIR__) . '/_ezequias/licenca-recado.txt'));
             if (in_array($e['situacao'], array('vencida', 'carencia'), true)) {
                 $titulo = 'A licença da Escola Dominical venceu';

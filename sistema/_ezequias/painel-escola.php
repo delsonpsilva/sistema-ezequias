@@ -7,7 +7,7 @@ if (!isset($_SESSION['nomeUsuario']) || (int) ($_SESSION['nivelUsuario'] ?? 0) !
 }
 require_once dirname(__DIR__) . '/bd/PDOConn.php';
 require_once __DIR__ . '/escola-instalar.php';
-require_once __DIR__ . '/licenca-escola.php';
+require_once __DIR__ . '/licenca.php';
 
 if (function_exists('mysqli_report')) mysqli_report(MYSQLI_REPORT_OFF);
 $cx = @mysqli_connect(SERVER, USER, PASSWORD, DBNAME);
@@ -29,7 +29,7 @@ if ($cx && $acao === 'liberar') {
 }
 
 if ($cx && $acao === 'conferir') {
-    $e = ez_lic_estado(true);
+    $e = ez_lic_estado('escola', true);
     if ($e['serial'] === '') { $ok = false; $relato[] = 'Ainda não há licença guardada para conferir.'; }
     else {
         list($okLic, $recado) = ez_lic_buscar($e['serial']);
@@ -40,7 +40,7 @@ if ($cx && $acao === 'conferir') {
 if ($cx && $acao === 'desligar') { list($ok, $relato) = ez_escola_desligar($cx); }
 if ($cx && $acao === 'religar')  { list($ok, $relato) = ez_escola_ligar($cx); }
 
-$lic = ez_lic_estado(true);
+$lic = ez_lic_estado('escola', true);
 $ligada = is_file(EZ_ESCOLA_DIR . '/_ativo.php');
 $ativa = $ligada && !empty($lic['liberada']);
 $tabelas = $cx ? ez_escola_tabelas($cx) : 0;

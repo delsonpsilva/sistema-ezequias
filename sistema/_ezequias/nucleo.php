@@ -7,7 +7,7 @@
  * e pelo atualizador.
  */
 
-define('EZ_VERSAO', '1.5.0');
+define('EZ_VERSAO', '1.6.0');
 define('EZ_REPO', 'delsonpsilva/sistema-ezequias');
 
 /* Central de licencas: de onde vem a liberacao dos modulos pagos (Escola Dominical). */
@@ -118,6 +118,16 @@ function ez_aplicar_na_pasta($pasta, array $g, array $pular = array('vendor', '_
 function ez_senha_par($senha_pura, $segredo) {
     $sha = hash('SHA512', $senha_pura . $segredo);
     return array($sha, password_hash($sha, PASSWORD_DEFAULT));
+}
+
+/**
+ * Faz o PHP esquecer a versao guardada de um arquivo que o sistema acabou de
+ * gravar. Sem isso, com o cache de codigo ligado no servidor, a tela continua
+ * enxergando o conteudo velho ate o cache vencer sozinho.
+ */
+function ez_esquecer_cache($arquivo) {
+    if (function_exists('opcache_invalidate')) @opcache_invalidate($arquivo, true);
+    if (function_exists('clearstatcache')) @clearstatcache(true, $arquivo);
 }
 
 function ez_segredo($tam = 48) {

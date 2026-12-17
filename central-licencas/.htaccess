@@ -7,6 +7,13 @@ ServerSignature Off
     Require all denied
 </FilesMatch>
 
+# A porta do WhatsApp atende em /zap/... e repassa para zap.php
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^zap/(.*)$ zap.php?caminho=/$1 [QSA,L]
+    RewriteRule ^zap$ zap.php [QSA,L]
+</IfModule>
+
 <IfModule mod_headers.c>
     Header set X-Content-Type-Options "nosniff"
     Header set X-Frame-Options "SAMEORIGIN"

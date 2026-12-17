@@ -140,13 +140,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$instalado) {
                   . "define('SECURITY_HASH', " . var_export($segredo, true) . ");\n"
                   . "define('URL_SISTEMA', " . var_export($g['host_sistema'] ? 'https://' . $g['host_sistema'] : '', true) . ");\n";
             if (@file_put_contents("$RAIZ/conf.php", $conf) === false) $erros[] = 'Não consegui gravar o arquivo conf.php. Confira a permissão da pasta.';
-            else { @chmod("$RAIZ/conf.php", 0640); $relato[] = 'Configuração gravada em conf.php.'; }
+            else { @chmod("$RAIZ/conf.php", 0640); ez_esquecer_cache("$RAIZ/conf.php"); $relato[] = 'Configuração gravada em conf.php.'; }
         }
 
         if (!$erros) {
             @mkdir("$RAIZ/_ezequias", 0755, true);
             $txt = "<?php\n// Dados desta igreja. Pode ser alterado pela tela de configuração.\nreturn " . var_export($g, true) . ";\n";
             @file_put_contents("$RAIZ/_ezequias/igreja.php", $txt);
+            ez_esquecer_cache("$RAIZ/_ezequias/igreja.php");
             @mkdir("$RAIZ/.sessoes", 0770, true);
             @chmod("$RAIZ/.sessoes", 0770);
             $g['pasta_sessoes'] = $RAIZ . '/.sessoes';

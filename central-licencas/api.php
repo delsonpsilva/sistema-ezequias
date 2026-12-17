@@ -65,20 +65,33 @@ $l['versao_sistema'] = $versao;
 $l['vezes'] = (int)($l['vezes'] ?? 0) + 1;
 lic_salvar($l);
 
-$licenca = lic_assinar(array(
-    'modulo'     => 'escola',
+$modulo = lic_serial_modulo($l['serial']);
+$dados = array(
+    'modulo'     => $modulo,
     'serial'     => $l['serial'],
     'host'       => $l['host'],
     'igreja'     => (string)($l['igreja'] ?? ''),
     'vence_em'   => (string)($l['vence_em'] ?? ''),
     'emitida_em' => date('Y-m-d H:i:s'),
-));
+);
+
+/* Avisos pelo WhatsApp: a igreja recebe o endereco da porta desta central e uma
+   chave so dela. A chave da API verdadeira nunca sai daqui. */
+if ($modulo === 'whatsapp') {
+    $dados['zap_url'] = lic_porta_zap();
+    $dados['zap_chave'] = lic_chave_igreja($l['serial']);
+    $dados['zap_instancia'] = lic_instancia($l);
+}
+
+$licenca = lic_assinar($dados);
 
 if (!$licenca) api_sai(500, array('ok' => false, 'erro' => 'assinatura', 'mensagem' => 'Não consegui emitir a licença agora. Tente de novo em instantes.'));
 
 api_sai(200, array(
     'ok' => true,
     'licenca' => $licenca,
+    'modulo' => $modulo,
+    'modulo_nome' => lic_modulo_nome($modulo),
     'igreja' => (string)($l['igreja'] ?? ''),
     'vence_em' => (string)($l['vence_em'] ?? ''),
 ));

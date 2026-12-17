@@ -9,17 +9,44 @@ require_once __DIR__ . '/../_zap/lib.php';
 zap_tabelas();
 if (empty($_SESSION['zap_tk'])) $_SESSION['zap_tk'] = bin2hex(random_bytes(16));
 $TK = $_SESSION['zap_tk']; $quem = (string)(isset($_SESSION['nomeUsuario']) ? $_SESSION['nomeUsuario'] : '');
-$abas = array('conexao' => 'Conexão', 'grupos' => 'Grupos', 'auto' => 'Avisos automáticos', 'enviar' => 'Enviar aviso', 'fila' => 'Histórico');
-$aba = isset($_GET['aba']) && isset($abas[$_GET['aba']]) ? $_GET['aba'] : 'conexao';
+$abas = array('servico' => 'Serviço', 'conexao' => 'Conexão', 'grupos' => 'Grupos', 'auto' => 'Avisos automáticos', 'enviar' => 'Enviar aviso', 'fila' => 'Histórico');
+$origem = zap_origem();
+$aba = isset($_GET['aba']) && isset($abas[$_GET['aba']]) ? $_GET['aba'] : ($origem === 'nenhuma' ? 'servico' : 'conexao');
 $dias = array(0 => 'Domingo', 1 => 'Segunda', 2 => 'Terça', 3 => 'Quarta', 4 => 'Quinta', 5 => 'Sexta', 6 => 'Sábado');
 $hora = function ($v, $p) { return preg_match('/^([01]?\d|2[0-3]):[0-5]\d$/', (string)$v) ? sprintf('%05s', $v) : $p; };
 $aviso = function ($m, $tipo = 'success') { $_SESSION['zap_msg'] = array($m, $tipo); };
-$cfgOk = (bool)zap_cfg();
+$cfgOk = ($origem !== 'nenhuma');
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   if (!hash_equals($TK, (string)(isset($_POST['tk']) ? $_POST['tk'] : ''))) { $aviso('Sessão expirada. Tente de novo.', 'danger'); header('Location: whatsapp?aba=' . $aba); exit; }
   $ac = (string)(isset($_POST['acao']) ? $_POST['acao'] : '');
-  if ($ac === 'desconectar') { zap_api('DELETE', '/instance/logout/' . zap_inst(), null, 30); $aviso('WhatsApp desconectado deste sistema.'); }
+  if ($ac === 'liberar_servico') {
+    require_once __DIR__ . '/../_ezequias/licenca.php';
+    list($okL, $recadoL) = ez_lic_buscar((string)(isset($_POST['serial']) ? $_POST['serial'] : ''));
+    $aviso($recadoL, $okL ? 'success' : 'danger');
+    $aba = 'servico';
+  }
+  elseif ($ac === 'api_propria') {
+    $u = trim((string)(isset($_POST['api_url']) ? $_POST['api_url'] : ''));
+    $k = trim((string)(isset($_POST['api_chave']) ? $_POST['api_chave'] : ''));
+    $i = trim((string)(isset($_POST['api_instancia']) ? $_POST['api_instancia'] : ''));
+    if ($i === '') $i = 'igreja';
+    require_once __DIR__ . '/../_ezequias/nucleo.php';
+    $arq = __DIR__ . '/../_zap_chave.php';
+    if ($u === '' && $k === '') {
+      @file_put_contents($arq, "<?php\n// Chave da API de WhatsApp desta igreja.\n// Preencha pela tela Avisos pelo WhatsApp > Servico, nao aqui.\nreturn array('url' => '', 'chave' => '', 'instancia' => '" . addslashes($i) . "');\n");
+      ez_esquecer_cache($arq);
+      $aviso('Dados da API própria apagados.');
+    } elseif (!preg_match('#^https?://#i', $u) || $k === '') {
+      $aviso('Informe o endereço completo da API (começando com https://) e a chave.', 'danger');
+    } else {
+      $conteudo = "<?php\n// Chave da API de WhatsApp desta igreja. Nunca copie este arquivo para outro lugar.\nreturn array('url' => '" . addslashes($u) . "', 'chave' => '" . addslashes($k) . "', 'instancia' => '" . addslashes($i) . "');\n";
+      if (@file_put_contents($arq, $conteudo) === false) $aviso('Não consegui gravar _zap_chave.php. Confira a permissão da pasta.', 'danger');
+      else { @chmod($arq, 0640); ez_esquecer_cache($arq); $aviso('API própria guardada. Agora vá na aba Conexão e leia o QR Code.'); }
+    }
+    $aba = 'servico';
+  }
+  elseif ($ac === 'desconectar') { zap_api('DELETE', '/instance/logout/' . zap_inst(), null, 30); $aviso('WhatsApp desconectado deste sistema.'); }
   elseif ($ac === 'teste') {
     $n = zap_numero(isset($_POST['numero']) ? $_POST['numero'] : '');
     if ($n === '') $aviso('Número inválido. Use DDD + número, por exemplo 89 99999-0000.', 'danger');
@@ -93,8 +120,55 @@ $sel = function ($nome, $atual, $grupos) { $o = '<select name="' . tema_h($nome)
       <section class="content-header"><h1>Avisos pelo WhatsApp <small>grupos e mensagens individuais</small></h1></section>
       <section class="content tp">
         <?php if (!empty($_SESSION['zap_msg'])) { echo '<div class="alert alert-' . tema_h($_SESSION['zap_msg'][1]) . '">' . tema_h($_SESSION['zap_msg'][0]) . '</div>'; unset($_SESSION['zap_msg']); } ?>
-        <?php if (!$cfgOk) echo '<div class="alert alert-danger">A chave da API não foi encontrada (arquivo _zap_chave.php). Rode de novo a etapa 1 no servidor.</div>'; ?>
+        <?php if (!$cfgOk) echo '<div class="alert alert-warning">Os avisos pelo WhatsApp ainda não foram ligados para esta igreja. Veja a aba <b>Serviço</b>.</div>'; ?>
         <div class="zp-abas"><?php foreach ($abas as $k => $v) echo '<a class="' . ($k === $aba ? 'on' : '') . '" href="?aba=' . $k . '">' . tema_h($v) . '</a>'; ?></div>
+
+<?php if ($aba === 'servico') {
+  $cfgZ = zap_cfg();
+  tema_card_ini('De onde vem o WhatsApp desta igreja', 'fa-plug'); ?>
+  <?php if ($origem === 'servico') { ?>
+    <p><span class="zp-st" style="background:#16a34a">Serviço contratado</span></p>
+    <p>Os avisos desta igreja passam pelo servidor de quem entregou o sistema. Nada para instalar nem manter aqui.</p>
+    <ul>
+      <li>Licença de <b><?= tema_h($cfgZ['igreja_licenca']) ?></b></li>
+      <?php if (!empty($cfgZ['vence_em'])) { ?><li>Vale até <b><?= tema_h(date('d/m/Y', strtotime($cfgZ['vence_em']))) ?></b></li><?php } ?>
+      <li>Serial <b><?= tema_h($cfgZ['serial']) ?></b></li>
+    </ul>
+    <p class="zp-d">Perto de vencer, o sistema renova sozinho. Se a licença for cancelada, os avisos param e nada se perde:
+      grupos, horários e histórico continuam guardados.</p>
+  <?php } elseif ($origem === 'propria') { ?>
+    <p><span class="zp-st" style="background:#2563eb">API própria da igreja</span></p>
+    <p>Esta igreja usa a própria API de WhatsApp. Quem cuida dela é a igreja.</p>
+    <ul><li>Endereço: <b><?= tema_h($cfgZ['url']) ?></b></li><li>Instância: <b><?= tema_h($cfgZ['instancia']) ?></b></li></ul>
+  <?php } else { ?>
+    <p><span class="zp-st" style="background:#64748b">Ainda não ligado</span></p>
+    <p>Os avisos pelo WhatsApp mandam aniversário, convite de culto, aviso de escala e o relatório da Escola Dominical
+      direto para os grupos e para o celular dos membros. Para funcionar, o sistema precisa de uma API de WhatsApp.
+      Há dois caminhos — escolha um:</p>
+  <?php } ?>
+
+  <h4 style="margin-top:22px"><b>1. Contratar o serviço</b></h4>
+  <p class="zp-d">Quem entregou o sistema cuida do servidor. Você recebe um serial e digita aqui. Vale um ano e renova sozinho.</p>
+  <form method="post" class="zp-l"><input type="hidden" name="tk" value="<?= $TK ?>"><input type="hidden" name="acao" value="liberar_servico">
+    <div class="form-group" style="margin:0"><label>Serial do serviço de WhatsApp</label>
+      <input name="serial" class="form-control" placeholder="ZAP-AB12-CD34-EF56" autocomplete="off" spellcheck="false" style="text-transform:uppercase;font-weight:700;letter-spacing:.06em" required></div>
+    <div><button class="btn btn-success"><i class="fa fa-key"></i> <?= $origem === 'servico' ? 'Trocar o serial' : 'Liberar' ?></button></div>
+  </form>
+
+  <h4 style="margin-top:26px"><b>2. Usar a API da própria igreja</b></h4>
+  <p class="zp-d">Se a igreja já tem (ou quer contratar) uma API de WhatsApp própria — do tipo Evolution —, informe aqui.
+    Nesse caminho não há mensalidade com quem entregou o sistema, e a manutenção fica com a igreja.</p>
+  <form method="post"><input type="hidden" name="tk" value="<?= $TK ?>"><input type="hidden" name="acao" value="api_propria">
+    <div class="form-group"><label>Endereço da API</label>
+      <input name="api_url" class="form-control" placeholder="https://api.suaempresa.com" value="<?= $origem === 'propria' ? tema_h($cfgZ['url']) : '' ?>"></div>
+    <div class="form-group"><label>Chave da API</label>
+      <input name="api_chave" type="password" class="form-control" autocomplete="new-password" placeholder="<?= $origem === 'propria' ? '•••••••••• (guardada)' : 'cole aqui' ?>"></div>
+    <div class="form-group"><label>Nome da instância</label>
+      <input name="api_instancia" class="form-control" placeholder="igreja" value="<?= $origem === 'propria' ? tema_h($cfgZ['instancia']) : '@@SLUG@@' ?>"></div>
+    <button class="btn btn-primary"><i class="fa fa-save"></i> Guardar</button>
+    <span class="zp-d" style="margin-left:10px">Deixe os dois primeiros em branco e salve para apagar.</span>
+  </form>
+<?php tema_card_fim(); } ?>
 
 <?php if ($aba === 'conexao') { tema_card_ini('Conexão com o WhatsApp da igreja', 'fa-whatsapp'); ?>
           <p><span class="zp-st" style="background:<?= $rotEstado[$estado][1] ?>"><?= tema_h($rotEstado[$estado][0]) ?></span></p>
@@ -105,7 +179,15 @@ $sel = function ($nome, $atual, $grupos) { $o = '<select name="' . tema_h($nome)
               <div><button class="btn btn-success"><i class="fa fa-paper-plane"></i> Enviar teste</button></div></form>
             <form method="post" onsubmit="return confirm('Desligar o WhatsApp deste sistema? Os avisos param até você ler o QR Code de novo.')"><input type="hidden" name="tk" value="<?= $TK ?>"><input type="hidden" name="acao" value="desconectar"><button class="btn btn-default"><i class="fa fa-unlink"></i> Desconectar</button></form>
           <?php } elseif ($estado === 'fora') { ?>
-            <p>O sistema não conseguiu falar com a API do WhatsApp (zap.voxapps.app). Confira no servidor se o container <b>vox-zap</b> está de pé.</p>
+            <?php if ($origem === 'servico') { ?>
+              <p>O sistema não conseguiu falar com o servidor de avisos agora. Isso costuma passar sozinho em alguns minutos.
+                Se continuar, avise quem entregou o sistema.</p>
+            <?php } elseif ($origem === 'propria') { ?>
+              <p>O sistema não conseguiu falar com a API de WhatsApp informada na aba <b>Serviço</b>.
+                Confira se o endereço e a chave estão certos e se o serviço está no ar.</p>
+            <?php } else { ?>
+              <p>Os avisos pelo WhatsApp ainda não foram ligados. Comece pela aba <b>Serviço</b>.</p>
+            <?php } ?>
           <?php } else { list($qr, $eqr) = !empty($_GET['qr']) ? zap_qr() : array(null, ''); ?>
             <ol><li>No celular da igreja, abra o WhatsApp.</li><li>Toque em <b>Configurações</b> (ou nos três pontinhos) e em <b>Dispositivos conectados</b>.</li><li>Toque em <b>Conectar um dispositivo</b> e aponte para o QR Code abaixo.</li></ol>
             <?php if ($qr) { ?><p><img class="zp-qr" src="<?= tema_h($qr) ?>" alt="QR Code"></p><p class="zp-d">O código muda a cada meio minuto; esta página se atualiza sozinha. Depois de ler, aguarde alguns segundos.</p><script>setTimeout(function(){location.href='?aba=conexao&qr=1'},25000)</script>

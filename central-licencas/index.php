@@ -72,10 +72,12 @@ if ($dentro && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         $igreja = trim((string)($_POST['igreja'] ?? ''));
         $contato = trim((string)($_POST['contato'] ?? ''));
         $meses = max(1, min(120, (int)($_POST['meses'] ?? 12)));
+        $modulo = (string)($_POST['modulo'] ?? 'escola');
+        if (!isset(lic_modulos()[$modulo])) $modulo = 'escola';
         if ($igreja === '') $erro = 'Diga de que igreja é esta licença.';
         else {
             $nova = array(
-                'serial'   => lic_gerar_serial(),
+                'serial'   => lic_gerar_serial($modulo),
                 'igreja'   => $igreja,
                 'contato'  => $contato,
                 'host'     => '',
@@ -85,9 +87,19 @@ if ($dentro && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 'vezes'    => 0,
             );
             lic_salvar($nova);
-            $aviso = 'Licença criada para ' . $igreja . '. O serial é ' . $nova['serial'] . '.';
+            $aviso = lic_modulo_nome($modulo) . ' para ' . $igreja . '. O serial é ' . $nova['serial'] . '.';
             $_SESSION['destacar'] = $nova['serial'];
         }
+    }
+
+    if ($acao === 'zap_config') {
+        $c = lic_config();
+        $c['zap_api_url'] = trim((string)($_POST['zap_api_url'] ?? ''));
+        $nova = trim((string)($_POST['zap_api_chave'] ?? ''));
+        if ($nova !== '') $c['zap_api_chave'] = $nova;          // em branco mantem a que ja esta
+        if (!empty($_POST['zap_api_limpar'])) $c['zap_api_chave'] = '';
+        lic_config_gravar($c);
+        $aviso = 'Configuração da API de WhatsApp guardada.';
     }
 
     $l = $serial ? lic_achar($serial) : null;
@@ -216,6 +228,13 @@ function situacao($l, $hoje) {
     <input type="hidden" name="acao" value="nova">
     <div class="dupla">
       <div><label>Igreja</label><input type="text" name="igreja" placeholder="AD Vila Nova — Picos/PI" required></div>
+      <div style="max-width:210px"><label>Módulo</label>
+        <select name="modulo">
+          <?php foreach (lic_modulos() as $k => $m): ?>
+            <option value="<?= h($k) ?>"><?= h($m['nome']) ?></option>
+          <?php endforeach; ?>
+        </select>
+      </div>
       <div><label>Quem falou com você (opcional)</label><input type="text" name="contato" placeholder="Pr. Fulano · (86) 9...."></div>
       <div style="max-width:150px"><label>Vale por</label>
         <select name="meses">
@@ -236,16 +255,20 @@ function situacao($l, $hoje) {
     <div class="vazio">Nenhuma licença ainda. Crie a primeira acima.</div>
   <?php else: ?>
   <table>
-    <tr><th>Igreja</th><th>Serial</th><th>Endereço</th><th>Vence</th><th>Situação</th><th></th></tr>
+    <tr><th>Igreja</th><th>Módulo</th><th>Serial</th><th>Endereço</th><th>Vence</th><th>Situação</th><th></th></tr>
     <?php foreach ($lista as $l): list($rot, $cor) = situacao($l, $hoje); ?>
     <tr class="<?= $destacar === $l['serial'] ? 'novo' : '' ?>">
       <td><b><?= h($l['igreja']) ?></b>
         <?php if (!empty($l['contato'])): ?><div class="obs"><?= h($l['contato']) ?></div><?php endif; ?>
       </td>
+      <td><?= h(lic_modulo_nome(lic_serial_modulo($l['serial']))) ?></td>
       <td><span class="serial"><?= h($l['serial']) ?></span></td>
       <td><?= $l['host'] ? h($l['host']) : '<span class="obs">ainda não usou</span>' ?>
         <?php if (!empty($l['ultimo_contato'])): ?>
           <div class="obs">último contato <?= h(date('d/m/Y H:i', strtotime($l['ultimo_contato']))) ?><?= !empty($l['versao_sistema']) ? ' · versão ' . h($l['versao_sistema']) : '' ?></div>
+        <?php endif; ?>
+        <?php if (!empty($l['zap_ultimo_uso'])): ?>
+          <div class="obs">WhatsApp usado em <?= h(date('d/m/Y H:i', strtotime($l['zap_ultimo_uso']))) ?></div>
         <?php endif; ?>
       </td>
       <td><?= h(dbr($l['vence_em'] ?? '')) ?></td>
@@ -268,6 +291,29 @@ function situacao($l, $hoje) {
     <?php endforeach; ?>
   </table>
   <?php endif; ?>
+
+  <h2>API de WhatsApp da central</h2>
+  <?php $cfgZ = lic_config(); $temChave = !empty($cfgZ['zap_api_chave']); ?>
+  <p class="obs">É a sua API (Evolution) que atende as igrejas que contratam o serviço de avisos.
+     A chave fica guardada só aqui: as igrejas recebem uma chave própria e falam com a porta
+     <code><?= h(lic_porta_zap()) ?></code>, nunca direto com a API.</p>
+  <form method="post">
+    <input type="hidden" name="acao" value="zap_config">
+    <div class="dupla">
+      <div><label>Endereço da API</label>
+        <input type="text" name="zap_api_url" value="<?= h($cfgZ['zap_api_url'] ?? '') ?>" placeholder="https://zap.voxapps.app"></div>
+      <div><label>Chave da API <?= $temChave ? '(já guardada — deixe em branco para manter)' : '' ?></label>
+        <input type="password" name="zap_api_chave" autocomplete="new-password" placeholder="<?= $temChave ? '••••••••••••' : 'cole aqui' ?>"></div>
+    </div>
+    <p><button type="submit">Guardar</button>
+      <?php if ($temChave): ?>
+        <label class="obs" style="display:inline;margin-left:10px;font-weight:normal">
+          <input type="checkbox" name="zap_api_limpar" value="1" style="width:auto"> apagar a chave guardada</label>
+      <?php endif; ?>
+    </p>
+    <div class="obs">Situação: <b><?= $temChave && !empty($cfgZ['zap_api_url']) ? 'pronta para atender' : 'ainda não configurada' ?></b>.
+      Sem isso, as igrejas que contratarem o serviço recebem o recado de que a central ainda não está pronta.</div>
+  </form>
 
   <h2>Chave pública deste servidor</h2>
   <p class="obs">É ela que vai dentro do sistema das igrejas, para conferirem se a licença é mesmo sua.

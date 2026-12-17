@@ -21,18 +21,19 @@ define('EZ_PACOTE_BASE', 'https://codeload.github.com/' . EZ_REPO . '/tar.gz/');
 function ez_protegido($rel) {
     $fixos = array(
         'conf.php', 'instalado.php', 'instalar.php',
-        '_ezequias/igreja.php', '_ezequias/licenca.php', '_ezequias/banco-pronto.php',
+        '_ezequias/igreja.php', '_ezequias/banco-pronto.php',
         '_zap_chave.php', '_zap_ebd.php', '_aud/ebd_chave.php',
         'commom/certificados/config.json', '.htaccess',
-        // Escola Dominical: o sinal de ativacao, a licenca e as chaves sao desta igreja
+        // Escola Dominical: o sinal de ativacao e as chaves sao desta igreja
         'escola/_ativo.php', 'escola/_ponte_auditoria_chave.php', 'escola/_zap_ebd_chave.php',
-        '_ezequias/licenca-escola.txt', '_ezequias/licenca-conferida.txt', '_ezequias/licenca-recado.txt',
     );
     if (in_array($rel, $fixos, true)) return true;
     foreach (array('.sessoes/', 'img/membros/', 'img/users/', 'img/qrcodes/',
                    'img/congregacoes/', 'img/capa/', '_ezequias/historico/',
                    '_ezequias/copias/', 'escola/backups/', 'escola/img/') as $p)
         if (strpos($rel, $p) === 0) return true;
+    // as licencas dos modulos pagos sao desta igreja: nunca vem do pacote
+    if (preg_match('#^_ezequias/licenca-[a-z-]+\.txt$#', $rel)) return true;
     // a logo e as assinaturas que a igreja enviou
     if (preg_match('#^(img/commom/|_tema/img/|admin/img/)#', $rel)) return true;
     return false;
@@ -174,6 +175,7 @@ function ez_atualizar($forcar = false) {
         @mkdir(dirname($d), 0775, true);
         if (isset($final[$r])) {
             if (@file_put_contents($d, $final[$r]) === false) { $erro = "não consegui gravar $r"; break; }
+            ez_esquecer_cache($d);
             $personalizados++;
         } else {
             if (!@copy("$fonte/$r", $d)) { $erro = "não consegui gravar $r"; break; }

@@ -5,7 +5,43 @@ if (defined('ZAP_OK')) return;
 define('ZAP_OK', 1);
 require_once __DIR__ . '/../_tema/dados.php';
 
-function zap_cfg() { static $c = null; if ($c === null) { $c = @include __DIR__ . '/../_zap_chave.php'; if (!is_array($c)) $c = array(); } return $c; }
+/**
+ * De onde vem a API de WhatsApp desta igreja.
+ *
+ * Dois caminhos, e a igreja escolhe na tela de Avisos:
+ *  1) servico contratado de quem entrega o sistema — os dados chegam dentro da
+ *     licenca assinada, e a igreja nunca ve a chave da API de verdade;
+ *  2) API propria da igreja — ela mesma informa endereco e chave, guardados
+ *     em _zap_chave.php.
+ * Se a licenca do servico cair, o WhatsApp para: nada fica valendo por conta.
+ */
+function zap_cfg() {
+    static $c = null;
+    if ($c !== null) return $c;
+
+    $lic = dirname(__DIR__) . '/_ezequias/licenca.php';
+    if (is_file($lic)) {
+        require_once $lic;
+        if (function_exists('ez_lic_renovar_sozinho')) @ez_lic_renovar_sozinho('whatsapp');
+        $e = ez_lic_estado('whatsapp');
+        if (!empty($e['liberada']) && !empty($e['zap_url']) && !empty($e['zap_chave'])) {
+            return $c = array(
+                'url' => $e['zap_url'], 'chave' => $e['zap_chave'],
+                'instancia' => isset($e['zap_instancia']) ? $e['zap_instancia'] : '@@SLUG@@',
+                'origem' => 'servico', 'vence_em' => (string)($e['vence_em'] ?? ''),
+                'igreja_licenca' => (string)($e['igreja'] ?? ''), 'serial' => (string)($e['serial'] ?? ''),
+            );
+        }
+    }
+
+    $p = @include dirname(__DIR__) . '/_zap_chave.php';
+    if (!is_array($p)) $p = array();
+    if (!empty($p['url']) && !empty($p['chave'])) { $p['origem'] = 'propria'; return $c = $p; }
+    return $c = array('origem' => 'nenhuma');
+}
+
+/** Situacao do WhatsApp desta igreja, para a tela explicar o que falta. */
+function zap_origem() { $c = zap_cfg(); return isset($c['origem']) ? $c['origem'] : 'nenhuma'; }
 
 // Conexão própria em utf8mb4 (para os emojis das mensagens) — só para as tabelas tb_zap_*
 function zap_db() {

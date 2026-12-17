@@ -10,6 +10,20 @@
 
 if (!defined('LIC_OK')) define('LIC_OK', 1);
 
+/** Os modulos que esta central libera. A sigla vira o comeco do serial. */
+function lic_modulos() {
+    return array(
+        'escola'   => array('nome' => 'Escola Dominical', 'sigla' => 'ESC'),
+        'whatsapp' => array('nome' => 'Avisos pelo WhatsApp', 'sigla' => 'ZAP'),
+    );
+}
+function lic_modulo_nome($chave) { $m = lic_modulos(); return isset($m[$chave]) ? $m[$chave]['nome'] : $chave; }
+function lic_modulo_sigla($chave) { $m = lic_modulos(); return isset($m[$chave]) ? $m[$chave]['sigla'] : 'LIC'; }
+function lic_modulo_da_sigla($sigla) {
+    foreach (lic_modulos() as $k => $m) if ($m['sigla'] === strtoupper($sigla)) return $k;
+    return '';
+}
+
 define('LIC_DADOS', __DIR__ . '/dados');
 define('LIC_ARQUIVO', LIC_DADOS . '/licencas.json');
 define('LIC_CHAVE_PRIVADA', LIC_DADOS . '/chave-privada.pem');
@@ -88,8 +102,9 @@ function lic_salvar(array $licenca) {
 /* ------------------------------------------------------------------ */
 
 /** Letras e numeros sem os que se confundem na hora de ditar: I, O, 0, 1. */
-function lic_gerar_serial() {
+function lic_gerar_serial($modulo = 'escola') {
     $abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    $sigla = lic_modulo_sigla($modulo);
     do {
         $blocos = array();
         for ($b = 0; $b < 3; $b++) {
@@ -97,16 +112,66 @@ function lic_gerar_serial() {
             for ($i = 0; $i < 4; $i++) $s .= $abc[random_int(0, strlen($abc) - 1)];
             $blocos[] = $s;
         }
-        $serial = 'ESC-' . implode('-', $blocos);
+        $serial = $sigla . '-' . implode('-', $blocos);
     } while (lic_achar($serial) !== null);
     return $serial;
 }
 
+/**
+ * Deixa o serial no formato de comparacao, venha ele digitado como vier.
+ * Guarda a sigla do comeco, que e quem diz de que modulo e a licenca.
+ */
 function lic_normalizar_serial($s) {
     $s = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string)$s));
-    if (strpos($s, 'ESC') === 0) $s = substr($s, 3);
+    $sigla = 'ESC';
+    foreach (lic_modulos() as $m) {
+        if (strpos($s, $m['sigla']) === 0) { $sigla = $m['sigla']; $s = substr($s, strlen($m['sigla'])); break; }
+    }
     $s = substr($s, 0, 12);
-    return 'ESC-' . trim(implode('-', str_split($s, 4)), '-');
+    return $sigla . '-' . trim(implode('-', str_split($s, 4)), '-');
+}
+
+/** De que modulo e este serial. */
+function lic_serial_modulo($serial) {
+    $sigla = strtoupper(substr((string)$serial, 0, 3));
+    $m = lic_modulo_da_sigla($sigla);
+    return $m !== '' ? $m : 'escola';
+}
+
+/** Endereco da porta de WhatsApp desta central, montado a partir de onde ela esta. */
+function lic_porta_zap() {
+    $cfg = lic_config();
+    if (!empty($cfg['porta_zap'])) return $cfg['porta_zap'];
+    $esquema = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+    $host = (string)($_SERVER['HTTP_HOST'] ?? '');
+    $base = rtrim(str_replace('\\', '/', dirname((string)($_SERVER['SCRIPT_NAME'] ?? '/'))), '/');
+    return $esquema . '://' . $host . $base . '/zap';
+}
+
+/** Nome da instancia desta igreja na API de WhatsApp. */
+function lic_instancia(array $l) {
+    if (!empty($l['instancia'])) return $l['instancia'];
+    return 'igr-' . substr(hash('sha256', $l['serial']), 0, 12);
+}
+
+/* ------------------------------------------------------------------ */
+/* Configuracao da central (API de WhatsApp, etc.)                     */
+/* ------------------------------------------------------------------ */
+function lic_config() {
+    $f = LIC_DADOS . '/config.json';
+    if (!is_file($f)) return array();
+    $d = json_decode((string)file_get_contents($f), true);
+    return is_array($d) ? $d : array();
+}
+function lic_config_gravar(array $c) {
+    $f = LIC_DADOS . '/config.json';
+    @file_put_contents($f, json_encode($c, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), LOCK_EX);
+    @chmod($f, 0600);
+}
+
+/** Chave que a igreja usa para falar com a porta do WhatsApp desta central. */
+function lic_chave_igreja($serial) {
+    return 'igr_' . substr(hash('sha256', 'porta-zap|' . $serial), 0, 40);
 }
 
 /* ------------------------------------------------------------------ */

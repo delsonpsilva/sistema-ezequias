@@ -1,10 +1,11 @@
 <?php
 /**
- * A licenca do modulo Escola Dominical nesta igreja.
+ * As licencas dos modulos pagos desta igreja (Escola Dominical, avisos pelo
+ * WhatsApp, e os que vierem).
  *
- * A Escola so abre com licenca. A igreja digita o serial uma vez; o sistema
+ * Cada modulo so abre com licenca. A igreja digita o serial uma vez; o sistema
  * conversa com a central de licencas, recebe de volta uma licenca assinada e
- * guarda em _ezequias/licenca-escola.txt. Dali em diante confere sozinho, sem
+ * guarda em _ezequias/licenca-<modulo>.txt. Dali em diante confere sozinho, sem
  * precisar de internet: a conta fecha com a chave publica que veio no sistema.
  *
  * Esta instalacao so sabe CONFERIR licenca. Quem assina e a central, com uma
@@ -12,10 +13,28 @@
  */
 require_once __DIR__ . '/nucleo.php';
 
-if (!defined('EZ_LIC_ARQUIVO'))  define('EZ_LIC_ARQUIVO', EZ_RAIZ . '/_ezequias/licenca-escola.txt');
 if (!defined('EZ_LIC_CHAVE'))    define('EZ_LIC_CHAVE', EZ_RAIZ . '/_ezequias/chave-central.pem');
 if (!defined('EZ_LIC_CARENCIA')) define('EZ_LIC_CARENCIA', 7);   // dias de tolerancia depois de vencer
 if (!defined('EZ_LIC_AVISO'))    define('EZ_LIC_AVISO', 30);     // dias antes do vencimento em que o sistema avisa
+
+/** Os modulos que podem ser licenciados, e a sigla com que o serial comeca. */
+function ez_lic_modulos() {
+    return array('escola' => 'ESC', 'whatsapp' => 'ZAP');
+}
+function ez_lic_modulo_do_serial($serial) {
+    $s = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string)$serial));
+    foreach (ez_lic_modulos() as $mod => $sigla) if (strpos($s, $sigla) === 0) return $mod;
+    return 'escola';
+}
+function ez_lic_arquivo($modulo = 'escola') {
+    return EZ_RAIZ . '/_ezequias/licenca-' . preg_replace('/[^a-z]/', '', (string)$modulo) . '.txt';
+}
+function ez_lic_marca($modulo = 'escola') {
+    return EZ_RAIZ . '/_ezequias/licenca-' . preg_replace('/[^a-z]/', '', (string)$modulo) . '-conferida.txt';
+}
+function ez_lic_recado_arq($modulo = 'escola') {
+    return EZ_RAIZ . '/_ezequias/licenca-' . preg_replace('/[^a-z]/', '', (string)$modulo) . '-recado.txt';
+}
 
 /* ------------------------------------------------------------------ */
 /* Onde este sistema esta rodando                                      */
@@ -43,21 +62,22 @@ function ez_lic_host() {
  * Devolve: situacao (sem_licenca | invalida | outro_endereco | vencida | carencia | vence_logo | em_dia),
  *          mais igreja, vence_em, dias e uma frase pronta para a tela.
  */
-function ez_lic_estado($forcar = false) {
-    static $cache = null;
-    if ($cache !== null && !$forcar) return $cache;
+function ez_lic_estado($modulo = 'escola', $forcar = false) {
+    static $cache = array();
+    if (isset($cache[$modulo]) && !$forcar) return $cache[$modulo];
+    $arquivo = ez_lic_arquivo($modulo);
 
-    $recado = trim((string)@file_get_contents(EZ_RAIZ . '/_ezequias/licenca-recado.txt'));
+    $recado = trim((string)@file_get_contents(ez_lic_recado_arq($modulo)));
     $vazio = array('situacao' => 'sem_licenca', 'liberada' => false, 'igreja' => '', 'serial' => '',
                    'vence_em' => '', 'dias' => null,
                    'recado' => $recado !== '' ? $recado : 'A Escola Dominical ainda não foi liberada para esta igreja.');
 
-    $bruto = @file_get_contents(EZ_LIC_ARQUIVO);
-    if ($bruto === false || trim($bruto) === '') return $cache = $vazio;
+    $bruto = @file_get_contents($arquivo);
+    if ($bruto === false || trim($bruto) === '') return $cache[$modulo] = $vazio;
 
     $g = json_decode(trim($bruto), true);
     if (!is_array($g) || empty($g['corpo']) || empty($g['assinatura'])) {
-        return $cache = array('situacao' => 'invalida', 'liberada' => false, 'igreja' => '', 'serial' => '',
+        return $cache[$modulo] = array('situacao' => 'invalida', 'liberada' => false, 'igreja' => '', 'serial' => '',
                               'vence_em' => '', 'dias' => null,
                               'recado' => 'O arquivo de licença está danificado. Digite o serial de novo.');
     }
@@ -69,57 +89,59 @@ function ez_lic_estado($forcar = false) {
         : -1;
 
     if ($confere !== 1) {
-        return $cache = array('situacao' => 'invalida', 'liberada' => false, 'igreja' => '', 'serial' => '',
+        return $cache[$modulo] = array('situacao' => 'invalida', 'liberada' => false, 'igreja' => '', 'serial' => '',
                               'vence_em' => '', 'dias' => null,
                               'recado' => 'Esta licença não confere. Digite o serial de novo para o sistema buscar uma licença nova.');
     }
 
     $d = json_decode($g['corpo'], true);
-    if (!is_array($d) || ($d['modulo'] ?? '') !== 'escola') return $cache = $vazio;
+    if (!is_array($d) || ($d['modulo'] ?? '') !== $modulo) return $cache[$modulo] = $vazio;
+    $extra = array();
+    foreach ($d as $k => $v) if (strpos($k, 'zap_') === 0) $extra[$k] = $v;
 
     $igreja = (string)($d['igreja'] ?? '');
     $serial = (string)($d['serial'] ?? '');
     $vence  = (string)($d['vence_em'] ?? '');
 
     if (!empty($d['host']) && $d['host'] !== ez_lic_host()) {
-        return $cache = array('situacao' => 'outro_endereco', 'liberada' => false, 'igreja' => $igreja, 'serial' => $serial,
+        return $cache[$modulo] = array('situacao' => 'outro_endereco', 'liberada' => false, 'igreja' => $igreja, 'serial' => $serial,
                               'vence_em' => $vence, 'dias' => null,
                               'recado' => 'Esta licença foi emitida para ' . $d['host'] . ', e o sistema está rodando em '
                                         . ez_lic_host() . '. Peça a quem entregou o sistema para liberar o serial para o endereço novo.');
     }
 
     if ($vence === '') {
-        return $cache = array('situacao' => 'em_dia', 'liberada' => true, 'igreja' => $igreja, 'serial' => $serial,
-                              'vence_em' => '', 'dias' => null, 'recado' => 'Licença sem data de vencimento.');
+        return $cache[$modulo] = array('situacao' => 'em_dia', 'liberada' => true, 'igreja' => $igreja, 'serial' => $serial,
+                              'vence_em' => '', 'dias' => null, 'recado' => 'Licença sem data de vencimento.') + $extra;
     }
 
     $dias = (int)floor((strtotime($vence . ' 23:59:59') - time()) / 86400);
 
     if ($dias < -EZ_LIC_CARENCIA) {
-        return $cache = array('situacao' => 'vencida', 'liberada' => false, 'igreja' => $igreja, 'serial' => $serial,
+        return $cache[$modulo] = array('situacao' => 'vencida', 'liberada' => false, 'igreja' => $igreja, 'serial' => $serial,
                               'vence_em' => $vence, 'dias' => $dias,
                               'recado' => 'A licença da Escola Dominical venceu em ' . date('d/m/Y', strtotime($vence))
-                                        . '. Nada foi apagado: assim que ela for renovada, tudo volta como estava.');
+                                        . '. Nada foi apagado: assim que ela for renovada, tudo volta como estava.') + $extra;
     }
     if ($dias < 0) {
-        return $cache = array('situacao' => 'carencia', 'liberada' => true, 'igreja' => $igreja, 'serial' => $serial,
+        return $cache[$modulo] = array('situacao' => 'carencia', 'liberada' => true, 'igreja' => $igreja, 'serial' => $serial,
                               'vence_em' => $vence, 'dias' => $dias,
                               'recado' => 'A licença venceu em ' . date('d/m/Y', strtotime($vence)) . '. A Escola continua aberta por mais '
-                                        . (EZ_LIC_CARENCIA + $dias) . ' dia(s) para dar tempo de renovar.');
+                                        . (EZ_LIC_CARENCIA + $dias) . ' dia(s) para dar tempo de renovar.') + $extra;
     }
     if ($dias <= EZ_LIC_AVISO) {
-        return $cache = array('situacao' => 'vence_logo', 'liberada' => true, 'igreja' => $igreja, 'serial' => $serial,
+        return $cache[$modulo] = array('situacao' => 'vence_logo', 'liberada' => true, 'igreja' => $igreja, 'serial' => $serial,
                               'vence_em' => $vence, 'dias' => $dias,
                               'recado' => 'A licença da Escola Dominical vence em ' . date('d/m/Y', strtotime($vence))
-                                        . ' (faltam ' . $dias . ' dia(s)).');
+                                        . ' (faltam ' . $dias . ' dia(s)).') + $extra;
     }
-    return $cache = array('situacao' => 'em_dia', 'liberada' => true, 'igreja' => $igreja, 'serial' => $serial,
+    return $cache[$modulo] = array('situacao' => 'em_dia', 'liberada' => true, 'igreja' => $igreja, 'serial' => $serial,
                           'vence_em' => $vence, 'dias' => $dias,
-                          'recado' => 'Licença em dia até ' . date('d/m/Y', strtotime($vence)) . '.');
+                          'recado' => 'Licença em dia até ' . date('d/m/Y', strtotime($vence)) . '.') + $extra;
 }
 
-function ez_lic_liberada() {
-    $e = ez_lic_estado();
+function ez_lic_liberada($modulo = 'escola') {
+    $e = ez_lic_estado($modulo);
     return !empty($e['liberada']);
 }
 
@@ -180,17 +202,20 @@ function ez_lic_buscar($serial) {
 
     $guardar = json_encode(array('corpo' => $d['licenca']['corpo'], 'assinatura' => $d['licenca']['assinatura']),
                            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-    if (@file_put_contents(EZ_LIC_ARQUIVO, $guardar, LOCK_EX) === false) {
+    $modulo = (string)($d['modulo'] ?? ez_lic_modulo_do_serial($serial));
+    if (@file_put_contents(ez_lic_arquivo($modulo), $guardar, LOCK_EX) === false) {
         return array(false, 'A licença veio certa, mas não consegui gravar em _ezequias/. Confira a permissão da pasta.');
     }
-    @chmod(EZ_LIC_ARQUIVO, 0640);
+    @chmod(ez_lic_arquivo($modulo), 0640);
 
-    $e = ez_lic_estado(true);
+    $e = ez_lic_estado($modulo, true);
     if (empty($e['liberada'])) return array(false, $e['recado']);
 
-    @file_put_contents(EZ_RAIZ . '/_ezequias/licenca-conferida.txt', date('Y-m-d'));
-    return array(true, 'Escola Dominical liberada para ' . ($d['igreja'] ?: 'esta igreja')
-                     . ($d['vence_em'] ? ', até ' . date('d/m/Y', strtotime($d['vence_em'])) : '') . '.');
+    @file_put_contents(ez_lic_marca($modulo), date('Y-m-d'));
+    @unlink(ez_lic_recado_arq($modulo));
+    $nome = (string)($d['modulo_nome'] ?? ($modulo === 'whatsapp' ? 'Avisos pelo WhatsApp' : 'Escola Dominical'));
+    return array(true, $nome . ' liberado para ' . ($d['igreja'] ?: 'esta igreja')
+                     . ($d['vence_em'] ? ', até ' . date('d/m/Y', strtotime($d['vence_em'])) : '') . '.', '', $modulo);
 }
 
 /** Versao instalada sem depender do atualizador estar carregado. */
@@ -214,12 +239,12 @@ function ez_versao_instalada_ou($padrao) {
  * Falta de internet nunca fecha a Escola: so fecha quando a central responde
  * dizendo, com todas as letras, que a licenca foi cancelada ou venceu.
  */
-function ez_lic_renovar_sozinho() {
-    $e = ez_lic_estado();
+function ez_lic_renovar_sozinho($modulo = 'escola') {
+    $e = ez_lic_estado($modulo);
     if (in_array($e['situacao'], array('sem_licenca', 'invalida', 'outro_endereco'), true)) return false;
     if ($e['serial'] === '') return false;
 
-    $marca = EZ_RAIZ . '/_ezequias/licenca-conferida.txt';
+    $marca = ez_lic_marca($modulo);
     $ultima = trim((string)@file_get_contents($marca));
     $perto = ($e['dias'] !== null && $e['dias'] <= EZ_LIC_AVISO);
     $intervalo = $perto ? 1 : 30;
@@ -233,11 +258,11 @@ function ez_lic_renovar_sozinho() {
 
     // a central respondeu que esta licenca nao vale mais: a Escola fecha agora
     if (!$ok && in_array($motivo, array('cancelada', 'vencida', 'desconhecido', 'outro_endereco'), true)) {
-        @unlink(EZ_LIC_ARQUIVO);
-        @file_put_contents(EZ_RAIZ . '/_ezequias/licenca-recado.txt', $r[1]);
-        ez_lic_estado(true);
+        @unlink(ez_lic_arquivo($modulo));
+        @file_put_contents(ez_lic_recado_arq($modulo), $r[1]);
+        ez_lic_estado($modulo, true);
         return false;
     }
-    if ($ok) @unlink(EZ_RAIZ . '/_ezequias/licenca-recado.txt');
+    if ($ok) @unlink(ez_lic_recado_arq($modulo));
     return $ok;
 }

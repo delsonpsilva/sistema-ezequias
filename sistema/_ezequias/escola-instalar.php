@@ -9,7 +9,7 @@
  */
 require_once __DIR__ . '/nucleo.php';
 require_once __DIR__ . '/escola.php';
-require_once __DIR__ . '/licenca-escola.php';
+require_once __DIR__ . '/licenca.php';
 
 if (!function_exists('ez_escola_sql')) {
     function ez_escola_sql(mysqli $c, $arquivo, &$conta, array $g = null) {
@@ -45,8 +45,8 @@ if (!function_exists('ez_escola_ligar')) {
      */
     function ez_escola_ligar(mysqli $c, array $g = null) {
         // sem licenca valendo, a Escola nao abre
-        if (!ez_lic_liberada()) {
-            $e = ez_lic_estado();
+        if (!ez_lic_liberada('escola')) {
+            $e = ez_lic_estado('escola');
             return array(false, array($e['recado'], 'Digite o serial de liberação em Administração > Liberar a Escola Dominical.'));
         }
         $r = array();
@@ -75,9 +75,11 @@ if (!function_exists('ez_escola_ligar')) {
         $marca = "<?php\n// A Escola Dominical esta ativada para esta igreja.\n"
                . "// Ligada em " . date('d/m/Y H:i') . ". Apagar este arquivo desliga a Escola,\n"
                . "// sem apagar nenhum dado. Pela tela de Administracao e mais seguro.\nreturn true;\n";
+        ez_esquecer_cache(EZ_ESCOLA_DIR . '/_ativo.php');
         if (@file_put_contents(EZ_ESCOLA_DIR . '/_ativo.php', $marca) === false) {
             return array(false, array('Nao consegui gravar ' . EZ_ESCOLA_DIR . '/_ativo.php. Confira a permissao da pasta escola/.'));
         }
+        ez_esquecer_cache(EZ_ESCOLA_DIR . '/_ativo.php');
         $r[] = 'Escola Dominical liberada em /escola.';
 
         ez_escola_marcar($c, 1);
@@ -88,6 +90,7 @@ if (!function_exists('ez_escola_ligar')) {
 if (!function_exists('ez_escola_desligar')) {
     function ez_escola_desligar(mysqli $c) {
         @unlink(EZ_ESCOLA_DIR . '/_ativo.php');
+        ez_esquecer_cache(EZ_ESCOLA_DIR . '/_ativo.php');
         ez_escola_marcar($c, 0);
         return array(!is_file(EZ_ESCOLA_DIR . '/_ativo.php'),
                      array('Escola Dominical desligada. Os dados continuam guardados: ligando de novo, tudo volta como estava.'));
