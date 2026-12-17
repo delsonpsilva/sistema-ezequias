@@ -51,22 +51,62 @@ if grep -qF "$MARCA" "$ALVO"; then
 else
   COPIA="$ALVO.antes-ezequias-$(date +%Y%m%d-%H%M%S)"
   cp -a "$ALVO" "$COPIA"; dizer "copia de seguranca: $(basename "$COPIA")"
-  python3 - "$ALVO" "$MARCA" <<'PY'
-import sys, re
+  python3 - "$ALVO" "$MARCA" <<'PYEOF'
+import re, subprocess, sys, tempfile, os
+
 alvo, marca = sys.argv[1], sys.argv[2]
-s = open(alvo, encoding='utf-8', errors='surrogateescape').read()
+original = open(alvo, encoding='utf-8', errors='surrogateescape').read()
 bloco = ("\n" + marca + "\n"
          "if (isset($rota) && strpos($rota, '/ezequias') === 0) { require __DIR__ . '/ezequias.php'; exit; }\n")
-m = re.search(r"^\s*(?:if|elseif)\s*\(\s*\$rota\s*===?\s*'/logout'", s, re.M)
-if not m:
-    m = re.search(r"^\s*(?:if|elseif)\s*\(\s*\$rota\s*===?\s*'/", s, re.M)
-if not m:
-    print("NAO_ACHEI_ANCORA"); sys.exit(2)
-s = s[:m.start()] + bloco + s[m.start():]
-open(alvo, 'w', encoding='utf-8', errors='surrogateescape').write(s)
-print("OK")
-PY
-  if [ $? -ne 0 ]; then echo "  !! nao achei onde encaixar a rota; nada foi alterado"; cp -a "$COPIA" "$ALVO"; exit 1; fi
+
+def sintaxe_ok(texto):
+    f = tempfile.NamedTemporaryFile('w', suffix='.php', delete=False, encoding='utf-8', errors='surrogateescape')
+    f.write(texto); f.close()
+    r = subprocess.run(['php', '-l', f.name], capture_output=True)
+    os.unlink(f.name)
+    return r.returncode == 0
+
+# Onde a primeira rota e testada: nunca encaixar depois disso.
+prim = re.search(r"^[ \t]*(?:if|elseif|\}\s*elseif)[ \t]*\([ \t]*\$rota[ \t]*===?", original, re.M)
+limite = prim.start() if prim else len(original)
+
+pontos = []
+
+# 1) logo depois da linha que define $rota (nivel do script, fora de funcao)
+for m in re.finditer(r"^\$rota[ \t]*=[^\n]*;[ \t]*\n", original, re.M):
+    if m.end() <= limite:
+        pontos.append(('depois de definir $rota', m.end()))
+pontos.reverse()
+
+# 2) antes do primeiro "if ($rota ===" que comece um bloco novo
+for m in re.finditer(r"^if[ \t]*\([ \t]*\$rota[ \t]*===?", original, re.M):
+    antes = original[:m.start()].rstrip()
+    if not antes.endswith('}'):
+        pontos.append(('antes da primeira rota', m.start()))
+        break
+
+# 3) logo depois do portao de login
+for m in re.finditer(r"^exigirLogin\(\);[ \t]*\n", original, re.M):
+    pontos.append(('depois de exigirLogin', m.end()))
+    break
+
+for nome, pos in pontos:
+    novo = original[:pos] + bloco + original[pos:]
+    if sintaxe_ok(novo):
+        open(alvo, 'w', encoding='utf-8', errors='surrogateescape').write(novo)
+        print("OK|" + nome)
+        sys.exit(0)
+
+print("NAO_ACHEI_ANCORA")
+sys.exit(2)
+PYEOF
+  if [ $? -ne 0 ]; then
+    echo "  !! nao achei um lugar seguro para a rota; nada foi alterado"
+    cp -a "$COPIA" "$ALVO"
+    echo "  -- me mande estas linhas:"
+    grep -noE "^\\\$rota[ \t]*=[^;]{0,60}|^if[ \t]*\\([ \t]*\\\$rota|^exigirLogin" "$ALVO" | head -8
+    exit 1
+  fi
   if ! php -l "$ALVO" >/dev/null 2>&1; then
     echo "  !! o app.php ficou com erro de sintaxe; desfazendo"
     cp -a "$COPIA" "$ALVO"; exit 1
