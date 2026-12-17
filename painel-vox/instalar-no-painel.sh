@@ -142,13 +142,31 @@ python3 "$R/ezequias-sites.py" /home/mhworker/mh3/sites "$R/painel/data/ezequias
   && dizer "$(python3 -c "import json;print(len(json.load(open('$R/painel/data/ezequias/sites.json'))['sites']))" 2>/dev/null) sites na lista" \
   || dizer "!! nao consegui montar a lista de sites"
 
-echo "== 7. Onde fica o item do menu =="
-for f in "$APP/views/layout.php" "$APP/views/_visual_v55.php" "$APP/views/painel_vox.php"; do
-  [ -f "$f" ] || continue
-  achou=$(grep -noE "menu|'/[a-z0-9-]+' *=>|\[ *'/[a-z0-9-]+'|href=\"/[a-z0-9_-]+\"" "$f" 2>/dev/null | head -8)
-  [ -n "$achou" ] && { echo "--- $(basename "$f")"; echo "$achou"; }
-done
-dizer "(me mande esta saida para eu encaixar o item junto dos outros)"
+echo "== 7. Botao no menu =="
+LAY="$APP/views/layout.php"
+if [ ! -f "$LAY" ]; then
+  dizer "nao achei o layout do menu; a tela continua em /ezequias"
+else
+  cp -f "$FONTE/encaixar-no-menu.py" "$R/ezequias-menu.py"
+  COPIAL="$LAY.antes-ezequias-$(date +%Y%m%d-%H%M%S)"
+  cp -a "$LAY" "$COPIAL"
+  res=$(python3 "$R/ezequias-menu.py" "$LAY" "$APP/.ez-menu.php" 2>&1)
+  case "$res" in
+    JA_ESTAVA)  dizer "o botao ja estava no menu"; rm -f "$COPIAL" ;;
+    TENTATIVA)
+      conferir_php "$APP/.ez-menu.php"; r2=$?
+      if [ $r2 -eq 1 ]; then
+        dizer "!! a alteracao do menu daria erro; menu intocado"
+        rm -f "$APP/.ez-menu.php" "$COPIAL"
+      else
+        cp -a "$APP/.ez-menu.php" "$LAY"
+        chown --reference="$COPIAL" "$LAY" 2>/dev/null
+        rm -f "$APP/.ez-menu.php"
+        dizer "botao 'Sistema Ezequias' encaixado no menu, no grupo Produtos"
+      fi ;;
+    *) dizer "nao consegui encaixar no menu ($res); a tela continua em /ezequias"; rm -f "$COPIAL" ;;
+  esac
+fi
 
 echo
 echo "Pronto. Abra:  https://painel.voxapps.app/ezequias"
