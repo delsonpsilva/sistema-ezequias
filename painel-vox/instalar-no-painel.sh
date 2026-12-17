@@ -14,6 +14,21 @@ SEL="vox-ezequias"
 
 dizer(){ echo "  $*"; }
 
+# O terminal do servidor nao tem PHP: a conferencia de sintaxe e feita pelo PHP
+# de dentro do container do painel. Se nem isso der, avisa e segue sem conferir.
+PHPCMD=""
+if command -v php >/dev/null 2>&1; then PHPCMD="php"
+elif docker exec vox-painel php -v >/dev/null 2>&1; then PHPCMD="docker"
+fi
+conferir_php(){   # conferir_php <arquivo no host dentro de $APP>
+  local arq="$1"
+  case "$PHPCMD" in
+    php)    php -l "$arq" >/dev/null 2>&1 ;;
+    docker) docker exec vox-painel php -l "/var/www/app/$(basename "$arq")" >/dev/null 2>&1 ;;
+    *)      return 2 ;;
+  esac
+}
+
 if [ "${1:-}" = "--desfazer" ]; then
   echo "Desfazendo…"
   ultimo=$(ls -t "$ALVO".antes-ezequias-* 2>/dev/null | head -1)
@@ -51,67 +66,54 @@ if grep -qF "$MARCA" "$ALVO"; then
 else
   COPIA="$ALVO.antes-ezequias-$(date +%Y%m%d-%H%M%S)"
   cp -a "$ALVO" "$COPIA"; dizer "copia de seguranca: $(basename "$COPIA")"
-  python3 - "$ALVO" "$MARCA" <<'PYEOF'
-import re, subprocess, sys, tempfile, os
+  python3 - "$ALVO" "$MARCA" "$APP/.ez-tentativa.php" <<'PYEOF'
+import re, sys
 
-alvo, marca = sys.argv[1], sys.argv[2]
+alvo, marca, saida = sys.argv[1], sys.argv[2], sys.argv[3]
 original = open(alvo, encoding='utf-8', errors='surrogateescape').read()
 bloco = ("\n" + marca + "\n"
          "if (isset($rota) && strpos($rota, '/ezequias') === 0) { require __DIR__ . '/ezequias.php'; exit; }\n")
 
-def sintaxe_ok(texto):
-    f = tempfile.NamedTemporaryFile('w', suffix='.php', delete=False, encoding='utf-8', errors='surrogateescape')
-    f.write(texto); f.close()
-    r = subprocess.run(['php', '-l', f.name], capture_output=True)
-    os.unlink(f.name)
-    return r.returncode == 0
-
-# Onde a primeira rota e testada: nunca encaixar depois disso.
+# nunca depois do primeiro teste de rota
 prim = re.search(r"^[ \t]*(?:if|elseif|\}\s*elseif)[ \t]*\([ \t]*\$rota[ \t]*===?", original, re.M)
 limite = prim.start() if prim else len(original)
 
 pontos = []
-
-# 1) logo depois da linha que define $rota (nivel do script, fora de funcao)
 for m in re.finditer(r"^\$rota[ \t]*=[^\n]*;[ \t]*\n", original, re.M):
     if m.end() <= limite:
         pontos.append(('depois de definir $rota', m.end()))
 pontos.reverse()
-
-# 2) antes do primeiro "if ($rota ===" que comece um bloco novo
 for m in re.finditer(r"^if[ \t]*\([ \t]*\$rota[ \t]*===?", original, re.M):
-    antes = original[:m.start()].rstrip()
-    if not antes.endswith('}'):
+    if not original[:m.start()].rstrip().endswith('}'):
         pontos.append(('antes da primeira rota', m.start()))
         break
-
-# 3) logo depois do portao de login
 for m in re.finditer(r"^exigirLogin\(\);[ \t]*\n", original, re.M):
     pontos.append(('depois de exigirLogin', m.end()))
     break
 
-for nome, pos in pontos:
-    novo = original[:pos] + bloco + original[pos:]
-    if sintaxe_ok(novo):
-        open(alvo, 'w', encoding='utf-8', errors='surrogateescape').write(novo)
-        print("OK|" + nome)
-        sys.exit(0)
+if not pontos:
+    print("NAO_ACHEI_ANCORA")
+    sys.exit(2)
 
-print("NAO_ACHEI_ANCORA")
-sys.exit(2)
+# grava a primeira tentativa num arquivo a parte, para o bash conferir
+nome, pos = pontos[0]
+open(saida, 'w', encoding='utf-8', errors='surrogateescape').write(original[:pos] + bloco + original[pos:])
+print("TENTATIVA|" + nome)
 PYEOF
-  if [ $? -ne 0 ]; then
+  if [ ! -s "$APP/.ez-tentativa.php" ]; then
     echo "  !! nao achei um lugar seguro para a rota; nada foi alterado"
-    cp -a "$COPIA" "$ALVO"
-    echo "  -- me mande estas linhas:"
-    grep -noE "^\\\$rota[ \t]*=[^;]{0,60}|^if[ \t]*\\([ \t]*\\\$rota|^exigirLogin" "$ALVO" | head -8
-    exit 1
+    rm -f "$APP/.ez-tentativa.php"; exit 1
   fi
-  if ! php -l "$ALVO" >/dev/null 2>&1; then
-    echo "  !! o app.php ficou com erro de sintaxe; desfazendo"
-    cp -a "$COPIA" "$ALVO"; exit 1
+  conferir_php "$APP/.ez-tentativa.php"; res=$?
+  if [ $res -eq 1 ]; then
+    echo "  !! a alteracao daria erro de sintaxe; nada foi alterado"
+    rm -f "$APP/.ez-tentativa.php"; exit 1
   fi
-  dizer "rota /ezequias ligada e sintaxe conferida"
+  cp -a "$APP/.ez-tentativa.php" "$ALVO"
+  chown --reference="$COPIA" "$ALVO" 2>/dev/null
+  rm -f "$APP/.ez-tentativa.php"
+  if [ $res -eq 2 ]; then dizer "rota /ezequias ligada (sem PHP por perto para conferir a sintaxe)"
+  else dizer "rota /ezequias ligada e sintaxe conferida"; fi
 fi
 
 echo "== 5. Ligando o programa para subir sozinho =="
@@ -141,8 +143,12 @@ python3 "$R/ezequias-sites.py" /home/mhworker/mh3/sites "$R/painel/data/ezequias
   || dizer "!! nao consegui montar a lista de sites"
 
 echo "== 7. Onde fica o item do menu =="
-grep -noE "href=\"/[a-z0-9_-]+\"[^>]*>[^<]{3,30}" "$APP/views/layout.php" 2>/dev/null | head -6
-dizer "(se nada aparecer acima, o menu e montado por lista; me mande esta saida)"
+for f in "$APP/views/layout.php" "$APP/views/_visual_v55.php" "$APP/views/painel_vox.php"; do
+  [ -f "$f" ] || continue
+  achou=$(grep -noE "menu|'/[a-z0-9-]+' *=>|\[ *'/[a-z0-9-]+'|href=\"/[a-z0-9_-]+\"" "$f" 2>/dev/null | head -8)
+  [ -n "$achou" ] && { echo "--- $(basename "$f")"; echo "$achou"; }
+done
+dizer "(me mande esta saida para eu encaixar o item junto dos outros)"
 
 echo
 echo "Pronto. Abra:  https://painel.voxapps.app/ezequias"
