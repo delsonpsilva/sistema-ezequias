@@ -92,6 +92,19 @@ if ($dentro && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         }
     }
 
+    if ($acao === 'chave_painel') {
+        $c = lic_config();
+        if (!empty($_POST['gerar'])) {
+            $c['chave_painel'] = 'pnl_' . bin2hex(random_bytes(24));
+            lic_config_gravar($c);
+            $aviso = 'Chave da porta do painel criada. Copie agora: ela aparece uma vez.';
+            $_SESSION['chave_painel_vista'] = $c['chave_painel'];
+        } elseif (!empty($_POST['apagar'])) {
+            unset($c['chave_painel']); lic_config_gravar($c);
+            $aviso = 'Porta do painel fechada.';
+        }
+    }
+
     if ($acao === 'zap_config') {
         $c = lic_config();
         $c['zap_api_url'] = trim((string)($_POST['zap_api_url'] ?? ''));
@@ -314,6 +327,34 @@ function situacao($l, $hoje) {
     <div class="obs">Situação: <b><?= $temChave && !empty($cfgZ['zap_api_url']) ? 'pronta para atender' : 'ainda não configurada' ?></b>.
       Sem isso, as igrejas que contratarem o serviço recebem o recado de que a central ainda não está pronta.</div>
   </form>
+
+  <h2>Porta do painel</h2>
+  <?php
+    $cfgP = lic_config();
+    $temPainel = !empty($cfgP['chave_painel']);
+    $mostrar = $_SESSION['chave_painel_vista'] ?? '';
+    unset($_SESSION['chave_painel_vista']);
+  ?>
+  <p class="obs">Deixa o painel Vox criar e acompanhar licenças sem você abrir esta central.
+     A chave vale como senha: guarde no painel e não a mostre a ninguém.</p>
+  <?php if ($mostrar): ?>
+    <div class="bom"><b>Esta é a chave. Copie agora — ela não aparece de novo.</b>
+      <pre style="margin-top:8px"><?= h($mostrar) ?></pre></div>
+  <?php endif; ?>
+  <div class="linha" style="border:0;padding:0 0 10px">
+    <span>Situação</span><b><?= $temPainel ? 'porta aberta' : 'porta fechada' ?></b>
+  </div>
+  <form method="post" style="display:inline-block;margin-right:6px">
+    <input type="hidden" name="acao" value="chave_painel"><input type="hidden" name="gerar" value="1">
+    <button type="submit"><?= $temPainel ? 'Criar uma chave nova' : 'Abrir a porta do painel' ?></button>
+  </form>
+  <?php if ($temPainel): ?>
+  <form method="post" style="display:inline-block" onsubmit="return confirm('Fechar a porta? O painel deixa de criar licenças até você abrir de novo.')">
+    <input type="hidden" name="acao" value="chave_painel"><input type="hidden" name="apagar" value="1">
+    <button class="fraco" type="submit">Fechar a porta</button>
+  </form>
+  <div class="obs" style="margin-top:8px">Criar uma chave nova invalida a anterior: o painel precisa receber a nova.</div>
+  <?php endif; ?>
 
   <h2>Chave pública deste servidor</h2>
   <p class="obs">É ela que vai dentro do sistema das igrejas, para conferirem se a licença é mesmo sua.

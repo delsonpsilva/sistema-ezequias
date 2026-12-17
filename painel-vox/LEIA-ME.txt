@@ -1,0 +1,45 @@
+TELA "SISTEMA EZEQUIAS" NO PAINEL VOX
+=====================================
+
+O que e
+-------
+Uma tela so, dentro do painel Vox, para entregar o sistema: ver a versao
+publicada, baixar o pacote, instalar num dos sites do servidor e emitir os
+seriais da Escola Dominical e dos Avisos pelo WhatsApp.
+
+Como instalar
+-------------
+No terminal do servidor, com a pasta deste projeto baixada:
+
+    bash painel-vox/instalar-no-painel.sh
+
+Ele copia a tela, liga a rota /ezequias no painel (com copia de seguranca do
+app.php e conferencia de sintaxe), poe o programa de instalacao no ar como
+servico e monta a primeira lista de sites.
+
+Para desfazer tudo:
+
+    bash painel-vox/instalar-no-painel.sh --desfazer
+
+Por que existe um programa separado
+-----------------------------------
+O painel roda isolado num container e nao enxerga /home/mhworker/mh3/sites.
+Entao ele nao instala nada sozinho: deixa um pedido na mesma fila que ja usa
+para gerar os APKs, e o programa ezequias-worker.sh, que roda no host, faz o
+servico com o dono de arquivo certo. E o mesmo caminho que ja funciona para os
+aplicativos.
+
+Pecas
+-----
+  ezequias.php            a tela (vai para painel/app/)
+  views/ezequias.php      o desenho da tela
+  ezequias-worker.sh      o programa do host, que instala
+  ezequias-anotar.py      guarda o andamento de cada instalacao
+  ezequias-sites.py       monta a lista de sites para o painel ler
+  instalar-no-painel.sh   encaixa tudo
+
+Ligar a central de licencas
+---------------------------
+Na central, secao "Porta do painel", clique em abrir e copie a chave. Na tela
+do painel, informe o endereco da central e cole a chave. A partir dai os
+seriais saem da propria tela.
