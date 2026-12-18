@@ -53,6 +53,18 @@ tr_topo('Transferências entre tesourarias', 'fa-exchange',
 ?>
   <?php if ($aviso): ?><div class="aviso <?= h($tipoAviso) ?>"><?= h($aviso) ?></div><?php endif; ?>
 
+  <?php if (count($congs) < 2): ?>
+  <div class="cartao">
+    <div class="vazio">
+      <i class="fa fa-home" style="font-size:30px;opacity:.35"></i>
+      <p><b>Ainda não dá para transferir.</b><br>
+      <?= count($congs) ? 'Só existe uma congregação cadastrada: a sede.' : 'Nenhuma congregação foi cadastrada ainda.' ?><br>
+      A transferência é sempre entre a sede e uma congregação, então cadastre as congregações primeiro.</p>
+      <?php if (tr_admin()): ?><p><a href="listar-congregacoes" style="color:var(--ind);font-weight:600">Cadastrar congregações &rarr;</a></p><?php endif; ?>
+    </div>
+  </div>
+  <?php else: ?>
+
   <!-- ------------------------------------------------ nova -->
   <div class="cartao naoimprime">
     <h2><i class="fa fa-paper-plane-o"></i> Nova transferência</h2>
@@ -134,6 +146,8 @@ tr_topo('Transferências entre tesourarias', 'fa-exchange',
       </div>
     </form>
   </div>
+
+  <?php endif; ?>
 
   <!-- ------------------------------------------------ lista -->
   <div class="cartao">

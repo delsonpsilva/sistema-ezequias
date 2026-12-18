@@ -124,7 +124,7 @@ function tr_valor_br($txt) {
   $t = str_replace(',', '.', $t);
   return (float)$t;
 }
-function tr_formas() { return array('Dinheiro', 'PIX', 'Transferencia', 'Deposito', 'Cheque'); }
+function tr_formas() { return array('Dinheiro', 'PIX', 'Transferência', 'Depósito', 'Cheque'); }
 
 // ---------------- seguranca do formulario ----------------
 function tr_token() { if (empty($_SESSION['tr_token'])) $_SESSION['tr_token'] = bin2hex(random_bytes(16)); return $_SESSION['tr_token']; }
