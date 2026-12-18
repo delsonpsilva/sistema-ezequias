@@ -1,6 +1,6 @@
 {
-  "versao": "1.7.1",
-  "ref": "579417e9ca326162c371235cdb36cf5d940c2b12",
+  "versao": "1.7.2",
+  "ref": "26d366897fdc0ff11c7cd3c53b64f469f7d13060",
   "data": "2026-12-18",
-  "notas": "Acentuação nas formas de pagamento e aviso quando ainda não há congregação cadastrada"
+  "notas": "Conserta o cadastro de congregação não gravar quando não há pastor responsável escolhido"
 }
