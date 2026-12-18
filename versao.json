@@ -1,6 +1,6 @@
 {
-  "versao": "1.7.4",
-  "ref": "6a192c0f9fa3a5d7b913c6835e22000729d6e1fe",
+  "versao": "1.7.5",
+  "ref": "7900b5622d92c2ecc2e57273f838bcf2b8906590",
   "data": "2026-12-18",
-  "notas": "Primeiros passos, dados da igreja editáveis, diário de falhas, cópia de segurança e missões por congregação"
+  "notas": "Cadastro de membro não fica mais pela metade quando falta congregação, e a ficha explica o que houve"
 }
