@@ -1,6 +1,6 @@
 {
-  "versao": "1.7.2",
-  "ref": "26d366897fdc0ff11c7cd3c53b64f469f7d13060",
+  "versao": "1.7.3",
+  "ref": "cb57e943821d6eb135f07531222c79cda90c81fc",
   "data": "2026-12-18",
-  "notas": "Conserta o cadastro de congregação não gravar quando não há pastor responsável escolhido"
+  "notas": "Conserta o carnê tentar gravar em toda entrada, mesmo quando a folha não foi informada"
 }
