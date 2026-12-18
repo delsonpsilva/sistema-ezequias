@@ -20,13 +20,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   $cor = isset($cores[$_POST['cor'] ?? '']) ? $_POST['cor'] : '#db2777';
   $ico = isset($icones[$_POST['icone'] ?? '']) ? $_POST['icone'] : 'fa-users';
 
+  $cong = (int)($_POST['congregacao'] ?? 0);
+  if ($cong && !isset(dep_congregacoes()[$cong])) $cong = 0;
+
   if ($acao === 'novo' || $acao === 'editar') {
     if ($nome === '') { dep_aviso('Informe o nome do departamento.', 'erro'); dep_volta('departamentos'); }
     if ($acao === 'novo') {
-      dep_exec("INSERT INTO tb_departamento (dep_nome, dep_descricao, dep_cor, dep_icone) VALUES (?,?,?,?)", array($nome, $desc, $cor, $ico));
-      dep_aviso("Departamento \"$nome\" criado. Agora crie o login do líder.");
+      dep_exec("INSERT INTO tb_departamento (dep_nome, dep_descricao, dep_cor, dep_icone, dep_idCongregacao) VALUES (?,?,?,?,?)", array($nome, $desc, $cor, $ico, $cong));
+      dep_aviso("Departamento \"$nome\" criado" . ($cong ? ' na congregação ' . dep_cong_nome($cong) : '') . ". Agora crie o login do líder.");
     } else {
-      dep_exec("UPDATE tb_departamento SET dep_nome=?, dep_descricao=?, dep_cor=?, dep_icone=? WHERE idDepartamento=?", array($nome, $desc, $cor, $ico, $id));
+      dep_exec("UPDATE tb_departamento SET dep_nome=?, dep_descricao=?, dep_cor=?, dep_icone=?, dep_idCongregacao=? WHERE idDepartamento=?", array($nome, $desc, $cor, $ico, $cong, $id));
       dep_aviso('Departamento atualizado.');
     }
   } elseif ($acao === 'status') {
@@ -93,6 +96,13 @@ function dep_form_campos($d = null) {
     <div class="col-md-6 form-group"><label>Descrição (opcional)</label><input name="descricao" class="form-control" maxlength="300" placeholder="Ex.: Jovens de 18 a 30 anos" value="<?= tema_h($d['dep_descricao'] ?? '') ?>"></div>
     <div class="col-md-6 form-group"><label>Cor</label><select name="cor" class="form-control"><?php foreach ($cores as $k => $v) echo '<option value="' . $k . '"' . (($d['dep_cor'] ?? '') === $k ? ' selected' : '') . '>' . $v . '</option>'; ?></select></div>
     <div class="col-md-6 form-group"><label>Ícone</label><select name="icone" class="form-control"><?php foreach ($icones as $k => $v) echo '<option value="' . $k . '"' . (($d['dep_icone'] ?? '') === $k ? ' selected' : '') . '>' . $v . '</option>'; ?></select></div>
+    <div class="col-md-6 form-group"><label>De qual congregação é este departamento</label>
+      <select name="congregacao" class="form-control">
+        <option value="0"<?= (int)($d['dep_idCongregacao'] ?? 0) === 0 ? ' selected' : '' ?>>Geral — da sede</option>
+        <?php foreach (dep_congregacoes() as $ci => $cn) echo '<option value="' . (int)$ci . '"' . ((int)($d['dep_idCongregacao'] ?? 0) === (int)$ci ? ' selected' : '') . '>' . tema_h($cn) . '</option>'; ?>
+      </select>
+      <small class="text-muted">Deixe em "Geral" para o departamento da sede. Escolhendo uma congregação, os membros, a agenda e o caixa passam a ser só dela.</small>
+    </div>
   </div>
 <?php }
 ?>

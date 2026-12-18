@@ -54,6 +54,9 @@ function dep_instalar() {
     // v3: caixa próprio do departamento
     if (!$db->query("SHOW COLUMNS FROM tb_departamento LIKE 'dep_idCaixa'")->fetchColumn())
       $db->exec("ALTER TABLE tb_departamento ADD COLUMN dep_idCaixa INT NULL DEFAULT NULL");
+    // v4: departamento de congregação — 0 é departamento geral da sede, como sempre foi
+    if (!$db->query("SHOW COLUMNS FROM tb_departamento LIKE 'dep_idCongregacao'")->fetchColumn())
+      $db->exec("ALTER TABLE tb_departamento ADD COLUMN dep_idCongregacao INT NOT NULL DEFAULT 0");
     $n = $db->query("SELECT COUNT(*) FROM tb_nivel WHERE niv_nivel = " . NIVEL_DEPARTAMENTO)->fetchColumn();
     if (!$n) $db->exec("INSERT INTO tb_nivel (niv_nivel, niv_descricao) VALUES (" . NIVEL_DEPARTAMENTO . ", 'Departamento')");
     $ok = true;
@@ -85,10 +88,22 @@ function dep_mostra_aviso() {
 function dep_volta($pagina) { header('Location: ' . $pagina); exit; }
 
 // ---- dados ----
-function dep_lista($soAtivos = false) {
+function dep_lista($soAtivos = false, $cong = null) {
+  $w = array(); $p = array();
+  if ($soAtivos) $w[] = 'd.dep_status = 1';
+  if ($cong !== null) { $w[] = 'd.dep_idCongregacao = ?'; $p[] = (int)$cong; }
   return tema_linhas("SELECT d.*, (SELECT COUNT(*) FROM tb_departamento_membro m WHERE m.dm_idDepartamento = d.idDepartamento) qtd
-    FROM tb_departamento d " . ($soAtivos ? "WHERE d.dep_status = 1 " : "") . "ORDER BY d.dep_status DESC, d.dep_nome");
+    FROM tb_departamento d " . ($w ? 'WHERE ' . implode(' AND ', $w) . ' ' : '') . "ORDER BY d.dep_idCongregacao, d.dep_status DESC, d.dep_nome", $p);
 }
+// congregação do departamento; 0 quer dizer departamento geral da sede
+function dep_cong($dep) { return (int)(is_array($dep) ? ($dep['dep_idCongregacao'] ?? 0) : 0); }
+function dep_congregacoes() {
+  static $c = null; if ($c !== null) return $c;
+  $c = array();
+  try { foreach (tema_linhas("SELECT idCongregacao, cong_nome FROM tb_congregacao ORDER BY idCongregacao") as $l) $c[(int)$l['idCongregacao']] = $l['cong_nome']; } catch (Throwable $e) {}
+  return $c;
+}
+function dep_cong_nome($id) { $c = dep_congregacoes(); $id = (int)$id; return $id ? ($c[$id] ?? ('Congregação ' . $id)) : 'Geral (sede)'; }
 function dep_get($id) {
   $r = tema_linhas("SELECT * FROM tb_departamento WHERE idDepartamento = ?", array((int)$id));
   return $r ? $r[0] : null;

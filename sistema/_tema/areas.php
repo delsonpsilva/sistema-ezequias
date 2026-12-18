@@ -31,6 +31,7 @@ $TEMA_AREAS = array(
         array('listar-entradas', 'fa-list-ul', 'Entradas'),
         array('cadastrar-saida', 'fa-arrow-circle-up', 'Nova saída'),
         array('listar-saidas', 'fa-list', 'Saídas'),
+        array('transferencias', 'fa-random', 'Transferências'),
         array('fluxo-caixa', 'fa-exchange', 'Fluxo de caixa'),
         array('demonstrativo', 'fa-file-pdf-o', 'Demonstrativo (contadora)'),
         array('folha-pagamento', 'fa-money', 'Folha de pagamento'),
@@ -56,6 +57,7 @@ $TEMA_AREAS = array(
         array('usuarios', 'fa-key', 'Usuários e acessos'),
         array('listar-congregacoes', 'fa-home', 'Congregações'),
         array('gerenciar-codigos', 'fa-barcode', 'Códigos e categorias'),
+        array('congregacoes-liberar', 'fa-sliders', 'O que cada congregação usa'),
         array('liberacoes', 'fa-unlock-alt', 'Liberação de mês'),
         array('cupom-lote', 'fa-print', 'Cupons em lote'),
       ), $__ez_escola, array(
@@ -123,6 +125,7 @@ $TEMA_AREAS = array(
         array('cadastrar-saida', 'fa-arrow-circle-up', 'Nova saída'),
         array('listar-saidas', 'fa-list', 'Saídas'),
         array('fluxo-caixa', 'fa-exchange', 'Fluxo de caixa'),
+        array('transferencias', 'fa-random', 'Transferências'),
       ),
       'Pagamentos' => array(
         array('folha-pagamento', 'fa-money', 'Folha de pagamento'),
@@ -153,6 +156,7 @@ $TEMA_AREAS = array(
         array('cadastrar-saida', 'fa-arrow-circle-up', 'Nova saída'),
         array('listar-saidas', 'fa-list', 'Saídas'),
         array('fluxo-caixa', 'fa-exchange', 'Fluxo de caixa'),
+        array('transferencias', 'fa-random', 'Transferências'),
       ),
       'Membros' => array(
         array('listar-membros', 'fa-users', 'Membros'),

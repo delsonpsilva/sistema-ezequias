@@ -23,6 +23,7 @@ $__restrito = in_array($__pasta, array('tesouraria', 'tesouro', 'missoes'), true
 $__abriu = false;
 if (session_status() !== PHP_SESSION_ACTIVE) { @session_start(); $__abriu = true; }
 $__nivel = isset($_SESSION['nivelUsuario']) ? (int)$_SESSION['nivelUsuario'] : 0;
+$__cong  = isset($_SESSION['congregacao']) ? (int)$_SESSION['congregacao'] : 0;
 if ($__abriu) session_write_close();
 if ($__nivel > 0 && $__restrito && $__nivel !== 1) { header('Location: index'); exit; }
 // Telas antigas aposentadas (out/2026): quem abrir o endereço antigo cai na tela nova que faz o mesmo
@@ -38,7 +39,14 @@ if ($__nivel > 0 && isset($__aposentadas[$__ap]) && in_array($__pasta, array('ad
     && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' && is_file(dirname($_SERVER['SCRIPT_FILENAME']) . '/' . strtok($__aposentadas[$__ap], '?') . '.php')) {
   header('Location: ' . $__aposentadas[$__ap]); exit;
 }
-if ($__nivel > 0 && (!isset($__permite[$__pasta]) || in_array($__nivel, $__permite[$__pasta], true))) return;
+// Liberação por congregação: o pastor pode fechar módulos para uma congregação (out/2026)
+if ($__nivel > 0 && (!isset($__permite[$__pasta]) || in_array($__nivel, $__permite[$__pasta], true))) {
+  if (in_array($__pasta, array('tesouro', 'secretaria', 'missoes'), true) && $__nivel !== 1) {
+    @include_once __DIR__ . '/_transfer/_portao.php';
+    if (function_exists('tr_portao') && tr_portao($__pasta, $__arq, $__nivel, $__cong)) tr_portao_parar($__arq);
+  }
+  return;
+}
 $__base = rtrim(str_replace('\\', '/', dirname(dirname($_SERVER['SCRIPT_NAME']))), '/');
 $__ajax = (isset($_SERVER['HTTP_X_REQUESTED_WITH']))
        || (isset($_SERVER['HTTP_ACCEPT']) && strpos($_SERVER['HTTP_ACCEPT'], 'text/html') === false);
