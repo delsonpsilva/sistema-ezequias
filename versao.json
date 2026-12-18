@@ -1,6 +1,6 @@
 {
-  "versao": "1.7.0",
-  "ref": "535d4bf79a9fb2dbbd46597e0ed8b8f052991d52",
+  "versao": "1.7.1",
+  "ref": "579417e9ca326162c371235cdb36cf5d940c2b12",
   "data": "2026-12-18",
-  "notas": "Transferências entre tesourarias (sede e congregações), liberação por módulo para cada congregação e departamento próprio de congregação"
+  "notas": "Acentuação nas formas de pagamento e aviso quando ainda não há congregação cadastrada"
 }
