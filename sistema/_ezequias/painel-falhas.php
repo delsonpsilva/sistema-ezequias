@@ -61,6 +61,12 @@ button{padding:9px 16px;border:1px solid var(--bd);border-radius:9px;background:
 
 <?php if ($aviso): ?><div class="aviso"><?= h3($aviso) ?></div><?php endif; ?>
 
+<?php if (function_exists('ez_diario_grava') && !ez_diario_grava()): ?>
+  <div class="alerta"><b>O diário não está conseguindo gravar.</b>
+  A pasta <code>_ezequias</code> precisa de permissão de escrita, senão as falhas se perdem
+  e esta tela fica vazia mesmo quando algo dá errado.</div>
+<?php endif; ?>
+
 <?php if ($recentes): ?>
   <div class="alerta"><b><?= (int)$recentes ?> <?= $recentes === 1 ? 'falha' : 'falhas' ?> nas últimas 48 horas.</b>
     Vale conferir se alguém da igreja ficou sem conseguir lançar alguma coisa.</div>

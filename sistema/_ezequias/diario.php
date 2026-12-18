@@ -11,7 +11,17 @@ function ez_diario_arquivo() {
     $raiz = defined('EZ_RAIZ') ? EZ_RAIZ : dirname(__DIR__);
     $pasta = $raiz . '/_ezequias/historico';
     if (!is_dir($pasta)) @mkdir($pasta, 0755, true);
+    // se a pasta não pôde ser criada, o diário não some: fica ao lado,
+    // em _ezequias, que o sistema já grava nas atualizações
+    if (!is_dir($pasta) || !is_writable($pasta)) $pasta = $raiz . '/_ezequias';
     return $pasta . '/falhas.log';
+}
+
+/** diz se o diário consegue mesmo gravar, para a tela avisar quando não consegue */
+function ez_diario_grava() {
+    $f = ez_diario_arquivo();
+    if (is_file($f)) return is_writable($f);
+    return is_writable(dirname($f));
 }
 
 /** guarda o essencial e nada do que o usuário digitou */

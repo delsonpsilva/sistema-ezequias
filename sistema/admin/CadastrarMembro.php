@@ -91,6 +91,10 @@ if(isset($_REQUEST["batismoES"])){
 	$batismoES = "Não";
 }
 $congregacao = addslashes(@$_REQUEST["congregacao"]);
+// congregacao vazia nao pode quebrar o cadastro: sem ela o complemento
+// nao era gravado e o membro ficava pela metade, sem aviso nenhum
+$ez_cong_ok = (trim((string)$congregacao) !== "" && ctype_digit(trim((string)$congregacao)));
+if (!$ez_cong_ok) $congregacao = "NULL";
 
 $cargoEclesiastico = @$_REQUEST["cargoEclesiastico"];
 $inicioCargoEclesiastico = @$_REQUEST["inicioCargoEclesiastico"];

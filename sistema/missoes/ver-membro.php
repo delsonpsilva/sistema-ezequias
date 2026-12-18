@@ -108,7 +108,12 @@ while ($row = mysql_fetch_assoc($qrStatus)) {
           <div class="row">
             <section class="col-lg-12">
               <div class="alert alert-danger cent">
-                <h2>Acesso negado!</h2>
+                <h2>Cadastro incompleto</h2>
+                <p style="font-size:15px;margin:10px 0 0">Este membro está no sistema, mas os dados complementares
+                (congregação, estado civil, batismo) não foram gravados — o cadastro parou no meio.</p>
+                <p style="font-size:15px;margin:8px 0 0">Abra <b>Alterar</b> na lista de membros, preencha o que falta e salve.
+                Se o erro voltar a aparecer, o motivo fica anotado em Administração &rarr; Falhas do sistema.</p>
+                <!-- cadastro incompleto -->
               </div>
             </section>
           </div>
