@@ -10,7 +10,13 @@ $conn = new ManipulaDados();
 
 $nome = addslashes(@$_REQUEST["nome"]);
 $endereco = addslashes(@$_REQUEST["endereco"]);
-$idMembroSelecionado = addslashes(@$_REQUEST["idMembroSelecionado"]);
+// sem responsavel escolhido a congregacao entra assim mesmo: igreja nova
+// cadastra as congregacoes antes de ter membro para apontar como dirigente
+if (!empty($_REQUEST["idMembroSelecionado"])) {
+	$idMembroSelecionado = addslashes(@$_REQUEST["idMembroSelecionado"]);
+} else {
+	$idMembroSelecionado = 'NULL';
+}
 $img = array_filter($_FILES["imagem"]);
 
 $upload = new Upload($img, "../img/congregacoes/");

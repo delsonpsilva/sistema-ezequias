@@ -7,7 +7,7 @@
  * e pelo atualizador.
  */
 
-define('EZ_VERSAO', '1.7.1');
+define('EZ_VERSAO', '1.7.2');
 define('EZ_REPO', 'delsonpsilva/sistema-ezequias');
 
 /* Central de licencas: de onde vem a liberacao dos modulos pagos (Escola Dominical). */

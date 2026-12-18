@@ -134,7 +134,7 @@ $conn = new ManipulaDados();
                     <div class="form-group">
                       <label class="col-md-2 control-label" for="responsavel">Pastor Responsável</label>
                       <div class="col-md-7">
-                        <input id="responsavel" name="responsavel" type="text" required placeholder="Digite o nome do responsável" class="form-control input-md">
+                        <input id="responsavel" name="responsavel" type="text" placeholder="Digite o nome do responsável (opcional)" class="form-control input-md">
                       </div>
                       <div class="col-md-2">
                         <input id="idMembroSelecionado" name="idMembroSelecionado" type="text" readonly="readonly" placeholder="Código" class="form-control input-md">
