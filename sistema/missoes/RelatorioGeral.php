@@ -7,6 +7,10 @@ include_once("../bd/ManipulaDados.php");
 $conn = new ManipulaDados();
 include_once("conf.php");
 $idCaixa = ID_CAIXA;
+// missoes da congregacao enxerga so o movimento dela; a da sede ve o caixa inteiro
+@include_once __DIR__ . '/../_tema/escopo.php';
+$ezE = function_exists('ez_escopo_cong') ? ez_escopo_cong('ent') : '';
+$ezS = function_exists('ez_escopo_cong') ? ez_escopo_cong('sai') : '';
 
 require("../commom/CellFit.php");
 
@@ -55,8 +59,8 @@ if ($_REQUEST['congregacao']!=NULL && $_REQUEST['congregacao']!=0) {
 }
 
 
-$whereE = "WHERE ent_idCaixa = $idCaixa";
-$whereS = "WHERE sai_idCaixa = $idCaixa";
+$whereE = "WHERE ent_idCaixa = $idCaixa $ezE";
+$whereS = "WHERE sai_idCaixa = $idCaixa $ezS";
 
 if(!empty($mesReferencia)&&$whereS&&$whereE){
   $whereE = $whereE." AND MONTH(ent_data) = '$mesReferencia'";

@@ -7,6 +7,10 @@ testeNivel(6);
 include_once("../bd/ManipulaDados.php");
 include_once("conf.php");
 $idCaixa = ID_CAIXA;
+// missoes da congregacao enxerga so o movimento dela; a da sede ve o caixa inteiro
+@include_once __DIR__ . '/../_tema/escopo.php';
+$ezE = function_exists('ez_escopo_cong') ? ez_escopo_cong('ent') : '';
+$ezS = function_exists('ez_escopo_cong') ? ez_escopo_cong('sai') : '';
 
 
 $conn = new ManipulaDados();
@@ -44,8 +48,8 @@ $dados->setFields("*");
 $qrCong = $dados->getDados("WHERE idCongregacao = $congregacao");
 $dadosCong = mysql_fetch_assoc($qrCong);
 
-$whereE = "WHERE ent_idCaixa = $idCaixa";
-$whereS = "WHERE sai_idCaixa = $idCaixa";
+$whereE = "WHERE ent_idCaixa = $idCaixa $ezE";
+$whereS = "WHERE sai_idCaixa = $idCaixa $ezS";
 
 if(isset($mesReferencia)&&$whereS&&$whereE){
 	$whereE = $whereE." AND MONTH(ent_data) = '$mesReferencia'";

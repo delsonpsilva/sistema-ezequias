@@ -8,6 +8,10 @@ $idUser = $_SESSION['idUsuario'];
 
 include_once("conf.php");
 $idCaixa = ID_CAIXA;
+// missoes da congregacao enxerga so o movimento dela; a da sede ve o caixa inteiro
+@include_once __DIR__ . '/../_tema/escopo.php';
+$ezE = function_exists('ez_escopo_cong') ? ez_escopo_cong('ent') : '';
+$ezS = function_exists('ez_escopo_cong') ? ez_escopo_cong('sai') : '';
 
 date_default_timezone_set("America/Fortaleza");
 $anoAtual = date("Y");
@@ -16,18 +20,18 @@ $conn = new ManipulaDados();
 
 $conn->setTable("tb_entrada");
 $conn->setFields("SUM(ent_valor) as cont");
-$qrEntradasAno= $conn->getDados("WHERE YEAR(ent_data) = $anoAtual AND ent_idCaixa = $idCaixa");
+$qrEntradasAno= $conn->getDados("WHERE YEAR(ent_data) = $anoAtual AND ent_idCaixa = $idCaixa $ezE");
 $entradaAno = mysql_fetch_assoc($qrEntradasAno);
-$qrEntradasMes= $conn->getDados("WHERE MONTH(ent_data) = $mesAtual AND YEAR(ent_data) = $anoAtual AND ent_idCaixa = $idCaixa");
+$qrEntradasMes= $conn->getDados("WHERE MONTH(ent_data) = $mesAtual AND YEAR(ent_data) = $anoAtual AND ent_idCaixa = $idCaixa $ezE");
 $entradaMes = mysql_fetch_assoc($qrEntradasMes);
 $totalEntradasAno = $entradaAno['cont'];
 $totalEntradasMes = $entradaMes['cont'];
 
 $conn->setTable("tb_saida");
 $conn->setFields("SUM(sai_valor) as cont");
-$qrSaidasAno = $conn->getDados("WHERE YEAR(sai_data) = $anoAtual AND sai_idCaixa = $idCaixa");
+$qrSaidasAno = $conn->getDados("WHERE YEAR(sai_data) = $anoAtual AND sai_idCaixa = $idCaixa $ezS");
 $conn->setFields("SUM(sai_valor) as cont");
-$qrSaidasMes = $conn->getDados("WHERE MONTH(sai_data) = $mesAtual AND YEAR(sai_data) = $anoAtual AND sai_idCaixa = $idCaixa");
+$qrSaidasMes = $conn->getDados("WHERE MONTH(sai_data) = $mesAtual AND YEAR(sai_data) = $anoAtual AND sai_idCaixa = $idCaixa $ezS");
 $saidasAno = mysql_fetch_assoc($qrSaidasAno);
 $saidasMes = mysql_fetch_assoc($qrSaidasMes);
 $totalSaidasAno = $saidasAno['cont'];

@@ -6,6 +6,10 @@ testeNivel(6);
 include_once("../bd/ManipulaDados.php"); 
 include_once("conf.php");
 $idCaixa = ID_CAIXA;
+// missoes da congregacao enxerga so o movimento dela; a da sede ve o caixa inteiro
+@include_once __DIR__ . '/../_tema/escopo.php';
+$ezE = function_exists('ez_escopo_cong') ? ez_escopo_cong('ent') : '';
+$ezS = function_exists('ez_escopo_cong') ? ez_escopo_cong('sai') : '';
 
 $conn = new ManipulaDados();
 
@@ -53,7 +57,7 @@ if (@$_REQUEST['congregacao']!=NULL && $_REQUEST['congregacao']!=0) {
 	$dadosCong = mysql_fetch_assoc($qrCong);
 }
 
-$where = "WHERE sai_idCaixa = $idCaixa";
+$where = "WHERE sai_idCaixa = $idCaixa $ezS";
 
 if(!empty($mesReferencia)&&$where){
 	$where = $where." AND MONTH(sai_data) = '$mesReferencia'";

@@ -7,6 +7,10 @@ verifica();
 testeNivel(6);
 $idUser = $_SESSION['idUsuario'];
 $idCaixa = ID_CAIXA;
+// missoes da congregacao enxerga so o movimento dela; a da sede ve o caixa inteiro
+@include_once __DIR__ . '/../_tema/escopo.php';
+$ezE = function_exists('ez_escopo_cong') ? ez_escopo_cong('ent') : '';
+$ezS = function_exists('ez_escopo_cong') ? ez_escopo_cong('sai') : '';
 $conn = new ManipulaDados();
 
 $cont = 1;
@@ -19,11 +23,11 @@ $num_registros = 50;
 $inicio = ($pagina_atual-1) * $num_registros;
 $conn->setTable("tb_saida INNER JOIN tb_tipo_caixa ON(idCaixa = sai_idCaixa)");
 $conn->setFields("*");
-$total = $conn->getDados("WHERE sai_idCaixa = $idCaixa  ORDER BY idSaida DESC");
+$total = $conn->getDados("WHERE sai_idCaixa = $idCaixa $ezS  ORDER BY idSaida DESC");
 if($pagina_atual <= 0){
   $pg_invalida = 1;
 } else {
-  $qrSaida = $conn->getDados("WHERE sai_idCaixa = $idCaixa  ORDER BY idSaida DESC LIMIT $inicio,$num_registros");
+  $qrSaida = $conn->getDados("WHERE sai_idCaixa = $idCaixa $ezS  ORDER BY idSaida DESC LIMIT $inicio,$num_registros");
 }
 $totalInscritos = mysql_num_rows($total);
 $x = $totalInscritos%50;

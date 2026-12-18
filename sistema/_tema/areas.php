@@ -54,6 +54,7 @@ $TEMA_AREAS = array(
         array('../departamento/index', 'fa-th-large', 'Painel de um departamento'),
       ),
       'Administração' => array_merge(array(
+        array('../_ezequias/painel-passos.php', 'fa-check-circle-o', 'Primeiros passos'),
         array('usuarios', 'fa-key', 'Usuários e acessos'),
         array('listar-congregacoes', 'fa-home', 'Congregações'),
         array('gerenciar-codigos', 'fa-barcode', 'Códigos e categorias'),
@@ -62,6 +63,9 @@ $TEMA_AREAS = array(
         array('cupom-lote', 'fa-print', 'Cupons em lote'),
       ), $__ez_escola, array(
         array('../_ezequias/painel-escola.php', 'fa-key', 'Liberar a Escola Dominical'),
+        array('../_ezequias/painel-igreja.php', 'fa-institution', 'Dados da igreja'),
+        array('../_ezequias/painel-falhas.php', 'fa-stethoscope', 'Falhas do sistema'),
+        array('../_ezequias/painel-backup.php', 'fa-database', 'Cópia de segurança'),
         array('../_ezequias/painel-atualizacao.php', 'fa-refresh', 'Atualização do sistema'),
       )),
       'Registros' => array(

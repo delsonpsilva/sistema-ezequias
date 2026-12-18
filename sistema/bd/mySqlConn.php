@@ -39,7 +39,21 @@ abstract class mySqlConn{
 	}
 	// metodo utilizando para executar comandos SQL
 	protected function execSQL($sql){
-		$this->qr = @mysql_query($sql) or die (error_log("SQL: ".mysql_error()." | ".$sql) ? "<b><center>Erro ao processar. Tente novamente.</center></b>" : "");
+		$this->qr = @mysql_query($sql);
+		if ($this->qr === false) {
+			$erro = mysql_error();
+			error_log("SQL: " . $erro . " | " . $sql);
+			// diário de falhas: guarda o essencial para o pastor e para quem dá suporte
+			@include_once(__DIR__ . '/../_ezequias/diario.php');
+			if (function_exists('ez_anotar_falha')) ez_anotar_falha($sql, $erro);
+			die('<div style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:460px;margin:60px auto;'
+			  . 'background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:26px;color:#1f2937;line-height:1.55">'
+			  . '<b style="font-size:17px">Não consegui gravar agora</b>'
+			  . '<p style="color:#4b5563">Nada foi perdido: volte, confira os campos e tente outra vez.</p>'
+			  . '<p style="color:#6b7280;font-size:13px">A falha ficou registrada. O pastor pode vê-la em '
+			  . 'Administração &rarr; Falhas do sistema.</p>'
+			  . '<a href="javascript:history.back()" style="color:#4f46e5;font-weight:600;text-decoration:none">&larr; Voltar</a></div>');
+		}
 		return $this->qr;
 	}
 

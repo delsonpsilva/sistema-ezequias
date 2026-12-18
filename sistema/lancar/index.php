@@ -6,7 +6,11 @@ header('Referrer-Policy: no-referrer');
 header('X-Frame-Options: DENY');
 session_name('IEADLC');
 $lcHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https');
-session_set_cookie_params(0, '/lancar/', '', $lcHttps, true);
+// o caminho do cookie sai do proprio endereco: assim funciona tambem quando
+// a igreja instala o sistema numa subpasta, e nao na raiz do dominio
+$lcPath = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/lancar/index.php')), '/') . '/';
+if ($lcPath === '/' || $lcPath === '') $lcPath = '/lancar/';
+session_set_cookie_params(0, $lcPath, '', $lcHttps, true);
 @session_start();
 
 $tk = isset($_GET['t']) ? preg_replace('/[^a-f0-9]/', '', strtolower((string)$_GET['t'])) : '';
