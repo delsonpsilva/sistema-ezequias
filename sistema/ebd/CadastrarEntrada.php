@@ -42,7 +42,9 @@ if(($_REQUEST["carne"]!=NULL || $_REQUEST["carne"]!='') && $idCaixa == '4'){
 	$carne = addslashes(@$_REQUEST["carne"]);
 }
 
-if(isset($carne)){
+// o carne so entra quando a folha foi informada: antes, a variavel sempre
+// existia (mesmo vazia) e o insert saia quebrado em toda entrada sem carne
+if (trim((string)$carne) !== '' && is_numeric(trim((string)$carne))) {
 	$conn->setTable("tb_carne");
 	$conn->setFields("carne_numero, carne_idEntrada");
 	$conn->setDados("$carne, $idEntrada");

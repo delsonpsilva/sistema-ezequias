@@ -41,7 +41,9 @@ $conn->setFields("ent_idMembro, ent_nomeContribuinte, ent_idOperacao, ent_idCaix
 $conn->setDados("$idMembroSelecionado, '$nome','$codigoOperacao', $idCaixa, $valor, '$dataFinal', $congregacao, $idUser");
 $idEntrada = $conn->insert();
 
-if(isset($carne)){
+// o carne so entra quando a folha foi informada: antes, a variavel sempre
+// existia (mesmo vazia) e o insert saia quebrado em toda entrada sem carne
+if (trim((string)$carne) !== '' && is_numeric(trim((string)$carne))) {
 	$conn->setTable("tb_carne");
 	$conn->setFields("carne_numero, carne_idEntrada");
 	$conn->setDados("$carne, $idEntrada");
